@@ -1,0 +1,81 @@
+{% if request.path == "/" and not request.user.is_authenticated %}
+<footer style="background:#0b2239; color:#cbd5e1; padding: 18px 0;">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row align-items-center justify-content-between" style="gap:12px;">
+            <div class="d-flex align-items-center" style="gap:10px;">
+                <span style="width:26px;height:26px;border-radius:8px;background:#163a5b;display:inline-flex;align-items:center;justify-content:center;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 21s-7-4.6-9.5-9C.6 8.2 3.1 5 6.5 5c2 0 3.3 1.1 3.9 2 .6-.9 1.9-2 3.9-2C17.7 5 20.2 8.2 21.5 12c-2.5 4.4-9.5 9-9.5 9Z"
+                            stroke="#93c5fd" stroke-width="2" stroke-linejoin="round" />
+                    </svg>
+                </span>
+                <span style="font-weight:700; color:#e2e8f0;">SmartCounsellor</span>
+            </div>
+
+            <div class="d-flex align-items-center" style="gap:18px;">
+                <a href="#" style="color:#cbd5e1; text-decoration:none;">College</a>
+                <a href="#" style="color:#cbd5e1; text-decoration:none;">Privacy</a>
+                <a href="#" style="color:#cbd5e1; text-decoration:none;">Contact</a>
+            </div>
+
+            <div style="font-size: 12px; color:#94a3b8;">
+                © 2026 SmartCounsellor. All rights reserved.
+            </div>
+        </div>
+    </div>
+</footer>
+{% else %}
+<footer class="ftco-footer">
+    <div class="container">
+        <div class="row">
+            <div class="col-sm-12 col-md">
+                <div class="ftco-footer-widget mb-4">
+                    <h2 class="ftco-heading-2 logo"><a href="#">Counselor</a></h2>
+                    <p>Far far away, behind the word mountains, far from the countries.</p>
+                    <ul class="ftco-footer-social list-unstyled mt-2">
+                        <li><a href="#"><span class="fa fa-twitter"></span></a></li>
+                        <li><a href="#"><span class="fa fa-facebook"></span></a></li>
+                        <li><a href="#"><span class="fa fa-instagram"></span></a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md">
+                <div class="ftco-footer-widget mb-4 ml-md-4">
+                    <h2 class="ftco-heading-2">Legal</h2>
+                    <ul class="list-unstyled">
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Join us</a></li>
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Blog</a></li>
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Privacy &amp; Policy</a></li>
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Term &amp; Conditions</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md">
+                <div class="ftco-footer-widget mb-4">
+                    <h2 class="ftco-heading-2">Company</h2>
+                    <ul class="list-unstyled">
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>About Us</a></li>
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Blog</a></li>
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Contact</a></li>
+                        <li><a href="#"><span class="fa fa-chevron-right mr-2"></span>Careers</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-sm-12 col-md">
+                <div class="ftco-footer-widget mb-4">
+                    <div class="block-23 mb-3">
+                        <ul>
+                            <li><span class="icon fa fa-map marker"></span><span class="text">203 Fake St. Mountain View, San Francisco, California, USA</span></li>
+                            <li><a href="#"><span class="icon fa fa-phone"></span><span class="text">+2 392 3929 210</span></a></li>
+                            <li><a href="#"><span class="icon fa fa-paper-plane pr-4"></span><span class="text">info@yourdomain.com</span></a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+{% endif %}
+
+<!-- loader -->
+<div id="ftco-loader" class="show fullscreen"><svg class="circular" width="48px" height="48px"><circle class="path-bg" cx="24" cy="24" r="22" fill="none" stroke-width="4" stroke="#eeeeee"/><circle class="path" cx="24" cy="24" r="22" fill="none" stroke-width="4" stroke-miterlimit="10" stroke="#F96D00"/></svg></div>

@@ -1,0 +1,259 @@
+{% extends 'layout/base.html' %}
+{% load custom_filters %}
+
+{% block head %}
+<style>
+  .sc-edit-page {
+    background:#f6f9ff;
+    padding:28px 0 54px;
+  }
+  .sc-section-title {
+    font-weight:800;
+    color:#0f172a;
+    margin-bottom:12px;
+  }
+  .sc-card {
+    background:#fff;
+    border-radius:18px;
+    box-shadow:0 18px 40px rgba(15,23,42,.08);
+    padding:18px 20px;
+    margin-bottom:18px;
+  }
+  .sc-label {
+    font-size:12px;
+    font-weight:700;
+    color:#334155;
+    margin-bottom:4px;
+  }
+  .sc-card .form-control {
+    border-radius:12px;
+    border:1px solid #e2e8f0;
+    padding:10px 12px;
+    font-size:14px;
+  }
+  .sc-card .form-control:focus {
+    border-color:#93c5fd;
+    box-shadow:0 0 0 4px rgba(147,197,253,.35);
+  }
+  .sc-btn-primary {
+    border-radius:999px;
+    padding:10px 16px;
+    font-weight:700;
+    background:#2563eb;
+    border:1px solid #2563eb;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="sc-edit-page">
+  <div class="container" style="max-width: 980px;">
+    <a href="{% url 'user' %}" style="font-size:13px;color:#64748b;text-decoration:none;">← Back to Profile</a>
+    <h3 class="sc-section-title mt-2">Edit Profile</h3>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div class="sc-card">
+        <div class="sc-section-title" style="margin-bottom:10px;">Profile Picture</div>
+        <div class="d-flex align-items-center" style="gap:16px;">
+          <div style="width:80px;height:80px;border-radius:999px;background:#e5e7eb;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:36px;color:#9ca3af;">
+            {% if request.user.pic %}
+            <img src="{{ request.user.pic.url }}" alt="Profile picture" style="width:100%;height:100%;object-fit:cover;">
+            {% else %}
+            👤
+            {% endif %}
+          </div>
+          <div>
+            <div class="sc-label">Upload New Photo</div>
+            {{ form.pic }}
+          </div>
+        </div>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-section-title">Personal Information</div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">First Name</div>
+            {{ form.first_name }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">Last Name</div>
+            {{ form.last_name }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">Username</div>
+            {{ form.username }}
+          </div>
+        </div>
+      </div>
+
+      {% if request.user.type == "student" %}
+      <div class="sc-card">
+        <div class="sc-section-title">Academic Information</div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">Department</div>
+            {{ form.department }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">Semester</div>
+            {{ form.semester }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">Class</div>
+            {{ form.student_class }}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="sc-card">
+        <div class="sc-section-title">Address Information</div>
+        <div class="row">
+          <div class="col-md-12 mb-3">
+            <div class="sc-label">Street Address</div>
+            {{ form.street_address }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">City</div>
+            {{ form.city }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">State</div>
+            {{ form.state }}
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="sc-label">ZIP Code</div>
+            {{ form.zip_code }}
+          </div>
+        </div>
+      </div>
+
+      {% if request.user.type == "counselor" %}
+      <div class="sc-card">
+        <div class="sc-section-title">Offline Availability</div>
+        <p class="small text-muted mb-2">Select the days and specific hours you are available at the college.</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center">
+            <thead class="thead-light">
+              <tr>
+                <th>Day \ Hour</th>
+                <th>9-10 AM</th>
+                <th>10-11 AM</th>
+                <th>11-12 PM</th>
+                <th>12-1 PM</th>
+                <th>1-2 PM</th>
+                <th>2-3 PM</th>
+                <th>3-4 PM</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for day in days %}
+              <tr>
+                <td class="text-left font-weight-bold">
+                  <div class="custom-control custom-checkbox d-inline-block">
+                    <input type="checkbox" class="custom-control-input"
+                           id="offline_day_{{ day }}" name="offline_day_{{ day }}"
+                           onchange="toggleRow('offline', '{{ day }}')" {% if day in offline_avail %}checked{% endif %}>
+                    <label class="custom-control-label" for="offline_day_{{ day }}">
+                      {% if forloop.counter0 == 0 %}Monday{% elif forloop.counter0 == 1 %}Tuesday{% elif forloop.counter0 == 2 %}Wednesday{% elif forloop.counter0 == 3 %}Thursday{% elif forloop.counter0 == 4 %}Friday{% elif forloop.counter0 == 5 %}Saturday{% else %}{{ day }}{% endif %}
+                    </label>
+                  </div>
+                </td>
+                {% for hour in hours %}
+                <td class="align-middle">
+                  <div class="custom-control custom-checkbox mb-0">
+                    <input type="checkbox"
+                           class="custom-control-input hour-checkbox-offline-{{ day }}"
+                           id="offline_hour_{{ day }}_{{ hour }}"
+                           name="offline_hour_{{ day }}_{{ hour }}"
+                           {% if day in offline_avail and hour in offline_avail|get_item:day %}checked{% endif %}>
+                    <label class="custom-control-label" for="offline_hour_{{ day }}_{{ hour }}">&nbsp;</label>
+                  </div>
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-section-title">Online Availability</div>
+        <p class="small text-muted mb-2">Select the days and specific hours you are available online.</p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center">
+            <thead class="thead-light">
+              <tr>
+                <th>Day \ Hour</th>
+                <th>9-10 AM</th>
+                <th>10-11 AM</th>
+                <th>11-12 PM</th>
+                <th>12-1 PM</th>
+                <th>1-2 PM</th>
+                <th>2-3 PM</th>
+                <th>3-4 PM</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for day in days %}
+              <tr>
+                <td class="text-left font-weight-bold">
+                  <div class="custom-control custom-checkbox d-inline-block">
+                    <input type="checkbox" class="custom-control-input"
+                           id="online_day_{{ day }}" name="online_day_{{ day }}"
+                           onchange="toggleRow('online', '{{ day }}')" {% if day in online_avail %}checked{% endif %}>
+                    <label class="custom-control-label" for="online_day_{{ day }}">
+                      {% if forloop.counter0 == 0 %}Monday{% elif forloop.counter0 == 1 %}Tuesday{% elif forloop.counter0 == 2 %}Wednesday{% elif forloop.counter0 == 3 %}Thursday{% elif forloop.counter0 == 4 %}Friday{% elif forloop.counter0 == 5 %}Saturday{% else %}{{ day }}{% endif %}
+                    </label>
+                  </div>
+                </td>
+                {% for hour in hours %}
+                <td class="align-middle">
+                  <div class="custom-control custom-checkbox mb-0">
+                    <input type="checkbox"
+                           class="custom-control-input hour-checkbox-online-{{ day }}"
+                           id="online_hour_{{ day }}_{{ hour }}"
+                           name="online_hour_{{ day }}_{{ hour }}"
+                           {% if day in online_avail and hour in online_avail|get_item:day %}checked{% endif %}>
+                    <label class="custom-control-label" for="online_hour_{{ day }}_{{ hour }}">&nbsp;</label>
+                  </div>
+                </td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="sc-card">
+        <div class="sc-section-title">Change Password</div>
+        <p class="small text-muted mb-2">Leave blank if you don’t want to change your password.</p>
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <div class="sc-label">Current Password</div>
+            {{ form.current_password }}
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="sc-label">New Password</div>
+            {{ form.new_password }}
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="sc-label">Confirm New Password</div>
+            {{ form.confirm_new_password }}
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <button type="submit" class="btn btn-primary sc-btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock content %}

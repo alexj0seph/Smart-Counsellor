@@ -1,0 +1,36 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+
+<section class="ftco-section bg-light">
+    <div class="container">
+        <h1 class="mb-4">Students</h1>
+        <div class="row">
+            {% for s in students %}
+            <div class="col-md-6 col-lg-3">
+                <div class="staff">
+                    <!-- <div class="img-wrap d-flex align-items-stretch"> -->
+                    <!-- <div class="img align-self-stretch" style="background-image: url(/static/images/staff-8.jpg);"></div> -->
+                    <!-- </div> -->
+                    <div class="text pt-3 px-3 pb-4 text-center">
+                        <h3><a href="{% url 'user' s %}">{{ s.first_name|capfirst }} {{ s.last_name|capfirst }}</a></h3>
+                        <div class="faded text-left mt-3" style="font-size: 0.9em; line-height: 1.4;">
+                            <p class="mb-1"><strong>DOB:</strong> {{ s.dob|default:"-" }}</p>
+                            <p class="mb-1"><strong>Department:</strong> {{ s.department|default:"-" }}</p>
+                            <p class="mb-1"><strong>Semester:</strong> {{ s.semester|default:"-" }}</p>
+                            <p class="mb-1"><strong>Class:</strong> {{ s.student_class|default:"-" }}</p>
+                            <p class="mb-1"><strong>Sessions Taken:</strong> {{ s.session_count|default:"0" }}</p>
+                            {% if s.diseases %}<p class="mb-1 text-danger"><strong>Diseases:</strong> {{ s.diseases }}
+                            </p>{% endif %}
+                            {% if s.allergies %}<p class="mb-1 text-danger"><strong>Allergies:</strong> {{ s.allergies
+                                }}</p>{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% endblock %}

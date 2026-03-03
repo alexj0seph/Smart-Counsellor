@@ -1,0 +1,111 @@
+{% extends 'layout/base.html' %}
+
+{% block content %}
+
+<section class="ftco-section bg-light">
+    <div class="container" style='max-width: 500px'>
+        <div class="contact-wrap w-100 p-md-5 p-4">
+            <h3 class="text-center mb-4">Book Appointment</h3>
+            <form action="{% url 'book' %}" method="post" class="contactForm">
+                {% csrf_token %}
+                <div class="row">
+                    {% for field in form %}
+                    <div class="col-md-12">
+                        <div class="form-group text-left">
+                            <label class="font-weight-bold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    <div class="col-md-12 mt-2">
+                        <input type="hidden" name="cid" value="{{ counselor.id }}">
+                        <input type="submit" value="Book" class="btn btn-primary btn-block">
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var dateField = document.querySelector("input[type='date']");
+        var typeRadios = document.querySelectorAll("input[name='booking_type']");
+        var timeSelect = document.querySelector("select[name='time']");
+
+        var availability = JSON.parse('{{ availability_json|escapejs }}');
+
+        var dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+        function updateTimeOptions() {
+            if (!dateField || !timeSelect) return;
+
+            var selectedType = document.querySelector("input[name='booking_type']:checked").value;
+            var selectedDate = new Date(dateField.value);
+
+            timeSelect.innerHTML = "";
+            var defaultOption = document.createElement("option");
+            defaultOption.value = "";
+            defaultOption.text = "Choose a time slot...";
+            timeSelect.appendChild(defaultOption);
+
+            if (isNaN(selectedDate.getTime())) return;
+
+            var dayOfWeek = dayNames[selectedDate.getDay()];
+            var availableHours = [];
+
+            if (selectedType === "offline") {
+                if (availability.offline_avail && availability.offline_avail[dayOfWeek]) {
+                    availableHours = availability.offline_avail[dayOfWeek];
+                }
+            } else {
+                if (availability.online_avail && availability.online_avail[dayOfWeek]) {
+                    availableHours = availability.online_avail[dayOfWeek];
+                }
+            }
+
+            // Check if selected day is valid (no hours mapped)
+            if (availableHours.length === 0) {
+                var naOpt = document.createElement("option");
+                naOpt.value = "";
+                naOpt.text = "Counselor is not available on this day.";
+                naOpt.disabled = true;
+                timeSelect.appendChild(naOpt);
+                return;
+            }
+
+            // Populate hours
+            availableHours.forEach(function (hour) {
+                if (hour) {
+                    var opt = document.createElement("option");
+                    opt.value = hour;
+                    opt.text = hour;
+                    timeSelect.appendChild(opt);
+                }
+            });
+        }
+
+        if (dateField) {
+            var today = new Date();
+            var dd = String(today.getDate()).padStart(2, '0');
+            var mm = String(today.getMonth() + 1).padStart(2, '0');
+            var yyyy = today.getFullYear();
+            var minDate = yyyy + '-' + mm + '-' + dd;
+            dateField.setAttribute('min', minDate);
+
+            dateField.addEventListener("change", updateTimeOptions);
+        }
+
+        typeRadios.forEach(function (radio) {
+            radio.addEventListener("change", updateTimeOptions);
+        });
+
+        // Initial setup
+        updateTimeOptions();
+    });
+</script>
+
+{% endblock content %}

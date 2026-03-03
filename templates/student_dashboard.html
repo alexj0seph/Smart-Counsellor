@@ -1,0 +1,283 @@
+{% extends 'layout/base.html' %}
+
+{% block head %}
+<style>
+    .sc-student {
+        background: #f6f9ff;
+        padding: 28px 0 54px;
+    }
+
+    .sc-card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .sc-mood-wrap {
+        background: linear-gradient(180deg, rgba(37, 99, 235, 0.18), rgba(255, 255, 255, 0.8));
+        border-radius: 16px;
+        padding: 18px;
+    }
+
+    .sc-mood-title {
+        font-size: 22px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 12px;
+    }
+
+    .sc-mood-row {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    @media (max-width: 768px) {
+        .sc-mood-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .sc-mood-btn {
+        border: none;
+        background: #fff;
+        border-radius: 14px;
+        padding: 14px 10px;
+        text-align: center;
+        cursor: pointer;
+        box-shadow: 0 10px 20px rgba(15, 23, 42, 0.06);
+        transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+        border: 1px solid rgba(147, 197, 253, 0.45);
+    }
+
+    .sc-mood-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 26px rgba(15, 23, 42, 0.10);
+    }
+
+    .sc-mood-btn.active {
+        border-color: #2563eb;
+        box-shadow: 0 16px 28px rgba(37, 99, 235, 0.18);
+    }
+
+    .sc-mood-emoji {
+        font-size: 28px;
+        line-height: 1;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .sc-mood-label {
+        font-size: 12px;
+        font-weight: 800;
+        color: #334155;
+    }
+
+    .sc-section-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 10px;
+    }
+
+    .sc-card-pad {
+        padding: 16px;
+    }
+
+    .sc-muted {
+        color: #94a3b8;
+        font-size: 12px;
+    }
+
+    .sc-next {
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, rgba(37, 99, 235, 0.10), rgba(255, 255, 255, 0.95));
+        border: 1px solid rgba(147, 197, 253, 0.45);
+    }
+
+    .sc-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 800;
+        background: #ecfeff;
+        color: #0369a1;
+    }
+
+    .sc-join {
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-weight: 800;
+        background: #2563eb;
+        border: 1px solid #2563eb;
+        color: #fff;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="sc-student">
+    <div class="container" style="max-width: 1080px;">
+
+        <div class="sc-mood-wrap sc-card mb-4">
+            <div class="sc-mood-title">How are you feeling today?</div>
+            <form method="post">
+                {% csrf_token %}
+                <div class="sc-mood-row">
+                    <button type="submit" name="mood" value="very_happy"
+                        class="sc-mood-btn {% if today_mood and today_mood.mood == 'very_happy' %}active{% endif %}">
+                        <span class="sc-mood-emoji">😄</span>
+                        <span class="sc-mood-label">Very Happy</span>
+                    </button>
+                    <button type="submit" name="mood" value="happy"
+                        class="sc-mood-btn {% if today_mood and today_mood.mood == 'happy' %}active{% endif %}">
+                        <span class="sc-mood-emoji">🙂</span>
+                        <span class="sc-mood-label">Happy</span>
+                    </button>
+                    <button type="submit" name="mood" value="neutral"
+                        class="sc-mood-btn {% if today_mood and today_mood.mood == 'neutral' %}active{% endif %}">
+                        <span class="sc-mood-emoji">😐</span>
+                        <span class="sc-mood-label">Neutral</span>
+                    </button>
+                    <button type="submit" name="mood" value="sad"
+                        class="sc-mood-btn {% if today_mood and today_mood.mood == 'sad' %}active{% endif %}">
+                        <span class="sc-mood-emoji">😔</span>
+                        <span class="sc-mood-label">Sad</span>
+                    </button>
+                    <button type="submit" name="mood" value="very_sad"
+                        class="sc-mood-btn {% if today_mood and today_mood.mood == 'very_sad' %}active{% endif %}">
+                        <span class="sc-mood-emoji">😭</span>
+                        <span class="sc-mood-label">Very Sad</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4 mb-3">
+                <div class="sc-card sc-card-pad" style="height: 100%;">
+                    <div class="sc-section-title">Today's Mood</div>
+                    {% if today_mood %}
+                        <div style="font-weight: 900; color:#0f172a; display:flex; align-items:center; gap:10px;">
+                            <span style="font-size: 22px; line-height: 1;">
+                                {% if today_mood.mood == "very_happy" %}😄{% elif today_mood.mood == "happy" %}🙂{% elif today_mood.mood == "neutral" %}😐{% elif today_mood.mood == "sad" %}😔{% else %}😭{% endif %}
+                            </span>
+                            {{ today_mood.get_mood_display }}
+                        </div>
+                        <div class="sc-muted mt-1">Logged today</div>
+                    {% else %}
+                        <div class="sc-muted">Select your mood above</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-8 mb-3">
+                <div class="sc-card sc-card-pad" style="height: 100%;">
+                    <div class="sc-section-title">Recent Check-ins</div>
+                    <div style="height: 210px;">
+                        <canvas id="moodTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sc-card sc-card-pad mt-2">
+            <div class="sc-section-title">Next Session</div>
+            {% if next_session %}
+            <div class="sc-next">
+                <div>
+                    <div style="font-weight: 900; color:#0f172a;">{{ next_session.counselor_name }}</div>
+                    <div class="sc-muted mt-1">
+                        {{ next_session.date|date:"F j, Y" }}
+                        {% if next_session.time %}&nbsp;•&nbsp;{{ next_session.time }}{% endif %}
+                    </div>
+                    <div class="mt-2">
+                        {% if next_session.booking_type == "online" %}
+                        <span class="sc-pill">Online</span>
+                        {% else %}
+                        <span class="sc-pill" style="background:#ecfdf5; color:#047857;">Offline</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if next_session.join_url %}
+                <a class="sc-join" href="{{ next_session.join_url }}">Join Session</a>
+                {% else %}
+                <a class="sc-join" href="{% url 'counselors' %}">Book Session</a>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="sc-next" style="justify-content: flex-start;">
+                <div class="sc-muted">No upcoming session. Book an appointment with a counsellor.</div>
+                <a class="sc-join ml-auto" href="{% url 'counselors' %}">Book Session</a>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  (function() {
+    const ctx = document.getElementById('moodTrendChart');
+    if (!ctx) return;
+    const labels = JSON.parse('{{ trend_labels_json|escapejs }}');
+    const values = JSON.parse('{{ trend_values_json|escapejs }}');
+
+    new Chart(ctx.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Mood trend',
+          data: values,
+          borderColor: '#2563eb',
+          backgroundColor: 'rgba(37, 99, 235, 0.10)',
+          fill: false,
+          tension: 0.35,
+          pointRadius: 4,
+          pointHoverRadius: 5,
+          spanGaps: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const v = context.parsed.y;
+                return 'Check-ins: ' + (v ?? 0);
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              stepSize: 1,
+              precision: 0
+            },
+            grid: { color: 'rgba(148, 163, 184, 0.25)' }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  })();
+</script>
+{% endblock %}
+

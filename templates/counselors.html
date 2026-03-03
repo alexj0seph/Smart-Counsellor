@@ -1,0 +1,75 @@
+{% extends 'layout/base.html' %}
+{% load static %}
+
+{% block head %}
+<style>
+  .sc-counselors-page {
+    background:#f6f9ff;
+    padding:28px 0 54px;
+  }
+  .sc-counselor-card {
+    background:#fff;
+    border-radius:18px;
+    box-shadow:0 14px 30px rgba(15,23,42,.08);
+    overflow:hidden;
+    margin-bottom:18px;
+  }
+  .sc-counselor-img {
+    height:190px;
+    background-size:cover;
+    background-position:center;
+  }
+  .sc-counselor-body {
+    padding:16px 18px 18px;
+  }
+  .sc-counselor-name {
+    font-weight:800;
+    color:#0f172a;
+    margin-bottom:4px;
+  }
+  .sc-counselor-desc {
+    font-size:13px;
+    color:#64748b;
+    margin-bottom:12px;
+  }
+  .sc-btn-primary {
+    border-radius:999px;
+    padding:9px 16px;
+    font-weight:700;
+    background:#2563eb;
+    border:1px solid #2563eb;
+    color:#fff;
+    width:100%;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="sc-counselors-page">
+  <div class="container" style="max-width: 1080px;">
+    <h3 style="font-weight:800;color:#0f172a;margin-bottom:18px;">Our Counsellors</h3>
+    <div class="row">
+      {% for c in counselors %}
+      <div class="col-md-4 mb-3">
+        <div class="sc-counselor-card">
+          <div class="sc-counselor-img"
+               style="background-image:url({% if c.pic %}{{ c.pic.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %});">
+          </div>
+          <div class="sc-counselor-body">
+            <div class="sc-counselor-name">
+              {{ c.first_name|capfirst }} {{ c.last_name|capfirst }}
+            </div>
+            <div class="sc-counselor-desc">
+              Expert counsellor ready to support students with academic, personal, and emotional challenges.
+            </div>
+            <a href="{% url 'book' %}?cid={{ c.id }}" class="sc-btn-primary text-center">Book Appointment</a>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="ml-3" style="color:#64748b;">No counsellors available.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

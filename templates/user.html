@@ -1,0 +1,95 @@
+{% extends 'layout/base.html' %}
+{% load static %}
+
+{% block head %}
+<style>
+  .sc-profile-page {
+    background:#f6f9ff;
+    padding:28px 0 54px;
+  }
+  .sc-profile-card {
+    background:#fff;
+    border-radius:18px;
+    box-shadow:0 18px 40px rgba(15,23,42,.08);
+    padding:20px 22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+  }
+  .sc-profile-main {
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .sc-profile-avatar {
+    width:70px;
+    height:70px;
+    border-radius:999px;
+    background:#e5e7eb;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:32px;
+    color:#9ca3af;
+  }
+  .sc-profile-name {
+    font-weight:800;
+    color:#0f172a;
+    margin-bottom:2px;
+  }
+  .sc-profile-handle {
+    color:#64748b;
+    font-size:13px;
+    margin-bottom:4px;
+  }
+  .sc-profile-meta {
+    font-size:13px;
+    color:#64748b;
+  }
+  .sc-edit-btn {
+    border-radius:999px;
+    padding:8px 16px;
+    border:1px solid #e2e8f0;
+    background:#fff;
+    font-size:13px;
+    font-weight:600;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="sc-profile-page">
+  <div class="container" style="max-width: 980px;">
+    <div class="sc-profile-card">
+      <div class="sc-profile-main">
+        <div class="sc-profile-avatar">
+          {% if profile.pic %}
+          <img src="{{ profile.pic.url }}" alt="Profile picture" style="width:100%;height:100%;object-fit:cover;">
+          {% else %}
+          <span>👤</span>
+          {% endif %}
+        </div>
+        <div>
+          <div class="sc-profile-name">{{ profile.first_name }} {{ profile.last_name }}</div>
+          <div class="sc-profile-handle">@{{ profile.username }}</div>
+          <div class="sc-profile-meta">
+            {% if profile.type == "student" %}
+              Department: {{ profile.department|default:"-" }} &nbsp;·&nbsp;
+              Semester: {{ profile.semester|default:"-" }} &nbsp;·&nbsp;
+              Class: {{ profile.student_class|default:"-" }}
+            {% else %}
+              Phone: {{ profile.phone }} &nbsp;·&nbsp; Email: {{ profile.email }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <a href="{% url 'settings' %}" class="sc-edit-btn">Edit Profile</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
