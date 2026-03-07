@@ -915,21 +915,42 @@ def ai_counsellor_api(request):
     )
 
     try:
+        # OpenRouter recommends HTTP-Referer and X-Title headers
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": os.environ.get(
+                "AI_COUNSELLOR_REFERER", "http://127.0.0.1:8000"
+            ),
+            "X-Title": os.environ.get("AI_COUNSELLOR_APP_NAME", "SmartCounsellor"),
+        }
+
+        payload = {
+            "model": os.environ.get(
+                "AI_COUNSELLOR_MODEL", "openai/gpt-4.1-mini"
+            ),
+            "messages": messages_payload,
+        }
+
         response = requests.post(
             api_url,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": os.environ.get(
-                    "AI_COUNSELLOR_MODEL", "openai/gpt-4.1-mini"
-                ),
-                "messages": messages_payload,
-            },
+            headers=headers,
+            json=payload,
             timeout=30,
         )
-        response.raise_for_status()
+
+        if response.status_code != 200:
+            # Log details for debugging
+            try:
+                print(
+                    "AI Counsellor API non-200:",
+                    response.status_code,
+                    response.text[:500],
+                )
+            except Exception:
+                pass
+            raise RuntimeError(f"Upstream status {response.status_code}")
+
         data = response.json()
         reply_text = (
             data.get("choices", [{}])[0]
