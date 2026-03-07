@@ -3,6 +3,7 @@ import os
 import json
 import requests
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -871,9 +872,11 @@ def ai_counsellor_api(request):
     if not user_message:
         return JsonResponse({"error": "Empty message"}, status=400)
 
-    # IMPORTANT: do NOT hardcode the key; read it from environment
-    api_key = os.environ.get("AI_COUNSELLOR_API_KEY") or os.environ.get(
-        "OPENROUTER_API_KEY"
+    # Read key from env or Django settings
+    api_key = (
+        os.environ.get("AI_COUNSELLOR_API_KEY")
+        or os.environ.get("OPENROUTER_API_KEY")
+        or getattr(settings, "AI_COUNSELLOR_API_KEY", "")
     )
     if not api_key:
         return JsonResponse(
