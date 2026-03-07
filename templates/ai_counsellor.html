@@ -1,0 +1,459 @@
+{% extends 'layout/base.html' %}
+
+{% block head %}
+<style>
+  body {
+    background: linear-gradient(135deg, #e0f2fe, #f9fafb);
+    min-height: 100vh;
+  }
+
+  .ai-layout {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .ai-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+
+  .ai-title {
+    align-self: flex-start;
+  }
+
+  .ai-title h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .ai-title p {
+    margin: 4px 0 0 0;
+    color: #64748b;
+    font-size: 14px;
+  }
+
+  .mic-circle {
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb 55%, #1e40af 100%);
+    box-shadow: 0 25px 60px rgba(37, 99, 235, 0.45);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center;
+    transition: transform 0.08s ease-out, box-shadow 0.2s ease-out;
+  }
+
+  .mic-circle::after {
+    content: "";
+    position: absolute;
+    inset: 18%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(239, 246, 255, 0.9), rgba(191, 219, 254, 0.1));
+    opacity: 0.9;
+  }
+
+  .mic-icon {
+    position: relative;
+    z-index: 1;
+    color: #1d4ed8;
+  }
+
+  .ai-status {
+    font-size: 13px;
+    color: #64748b;
+    text-align: center;
+  }
+
+  .ai-status span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ai-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+    animation: statusPulse 1.4s infinite;
+  }
+
+  @keyframes statusPulse {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  }
+
+  .ai-right {
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    min-height: 420px;
+    overflow: hidden;
+  }
+
+  .ai-right-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .ai-right-header h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .ai-right-header p {
+    margin: 2px 0 0 0;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .ai-messages {
+    flex: 1;
+    padding: 16px 18px;
+    overflow-y: auto;
+    background: #f9fafb;
+  }
+
+  .ai-bubble {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .ai-bubble.ai-user {
+    margin-left: auto;
+    background: #2563eb;
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .ai-bubble.ai-bot {
+    margin-right: auto;
+    background: #e5e7eb;
+    color: #111827;
+    border-bottom-left-radius: 4px;
+  }
+
+  .ai-input-area {
+    padding: 10px 14px 12px;
+    border-top: 1px solid #e5e7eb;
+    background: #ffffff;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .ai-input-area input {
+    flex: 1;
+    border-radius: 999px;
+    border: 1px solid #e5e7eb;
+    padding: 10px 16px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  .ai-input-area input:focus {
+    border-color: #2563eb;
+  }
+
+  .ai-send-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+
+  .ai-send-btn:hover {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 992px) {
+    .ai-layout {
+      grid-template-columns: 1fr;
+      margin-top: 20px;
+    }
+
+    .ai-left {
+      order: 2;
+      margin-bottom: 20px;
+    }
+
+    .ai-right {
+      order: 1;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ai-layout">
+  <div class="ai-left">
+    <div class="ai-title">
+      <h1>AI Counsellor</h1>
+      <p>Voice-powered mental wellness support</p>
+    </div>
+
+    <div id="micCircle" class="mic-circle">
+      <div class="mic-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="ai-status" id="aiStatus">
+      <span>
+        <span class="ai-status-dot"></span>
+        <span>Listening via microphone&hellip;</span>
+      </span>
+      <div style="margin-top:4px;font-size:12px;">
+        You can also type below if speech recognition mishears you.
+      </div>
+    </div>
+  </div>
+
+  <div class="ai-right">
+    <div class="ai-right-header">
+      <h2>Conversation</h2>
+      <p>We’ll show both what you say and what the AI Counsellor replies here.</p>
+    </div>
+    <div id="aiMessages" class="ai-messages">
+      <div class="ai-bubble ai-bot">
+        Hello! I'm your AI Counsellor. How can I support your mental wellness today?
+      </div>
+    </div>
+    <div class="ai-input-area">
+      <input id="aiInput" type="text" placeholder="Type here if needed and press Enter&hellip;" autocomplete="off">
+      <button id="aiSendBtn" class="ai-send-btn" title="Send message">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const messagesDiv = document.getElementById('aiMessages');
+  const micCircle = document.getElementById('micCircle');
+  const statusEl = document.getElementById('aiStatus');
+  const inputEl = document.getElementById('aiInput');
+  const sendBtn = document.getElementById('aiSendBtn');
+
+  let recognition = null;
+  let listening = false;
+  let audioContext = null;
+  let analyser = null;
+  let dataArray = null;
+  let speaking = false;
+  let history = [];
+
+  function appendMessage(text, isUser) {
+    if (!text) return;
+    const div = document.createElement('div');
+    div.className = 'ai-bubble ' + (isUser ? 'ai-user' : 'ai-bot');
+    div.textContent = text;
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  function speakText(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    try {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+      speaking = true;
+      utterance.onend = () => { speaking = false; };
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.log('TTS error', e);
+    }
+  }
+
+  async function sendToAI(message) {
+    appendMessage(message, true);
+    inputEl.value = '';
+
+    history.push({ role: 'user', content: message });
+
+    try {
+      const res = await fetch('{% url "ai_counsellor_api" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''
+        },
+        body: JSON.stringify({ message, history })
+      });
+      const data = await res.json();
+      const reply = data.reply || data.error || "I'm here with you. Could you tell me a bit more about how you're feeling?";
+      appendMessage(reply, false);
+      history.push({ role: 'assistant', content: reply });
+      speakText(reply);
+    } catch (e) {
+      console.error('AI Counsellor API error', e);
+      const fallback = "I'm having trouble reaching the AI service right now, but I'm still here to listen. How are you feeling?";
+      appendMessage(fallback, false);
+      speakText(fallback);
+    }
+  }
+
+  function handleUserTextSubmit() {
+    const text = (inputEl.value || '').trim();
+    if (!text) return;
+    sendToAI(text);
+  }
+
+  function setupTextInput() {
+    sendBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      handleUserTextSubmit();
+    });
+    inputEl.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleUserTextSubmit();
+      }
+    });
+  }
+
+  function setupSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      statusEl.querySelector('span span:last-child').textContent = 'Your browser does not support speech recognition. Please type below.';
+      return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = function() {
+      listening = true;
+      statusEl.querySelector('span span:last-child').textContent = 'Listening via microphone…';
+    };
+
+    recognition.onend = function() {
+      listening = false;
+      // Automatically restart to keep listening unless page is closed
+      try {
+        recognition.start();
+      } catch (e) {
+        console.log('Restart error:', e);
+      }
+    };
+
+    recognition.onresult = function(event) {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          const transcript = event.results[i][0].transcript.trim();
+          if (transcript) {
+            inputEl.value = transcript;
+            // Auto-send short utterances; allow editing for longer ones
+            if (transcript.split(/\s+/).length <= 8) {
+              sendToAI(transcript);
+            }
+          }
+        }
+      }
+    };
+
+    recognition.onerror = function(event) {
+      console.error('Speech recognition error', event.error);
+      statusEl.querySelector('span span:last-child').textContent = 'Listening issue detected. You can still type below.';
+    };
+
+    try {
+      recognition.start();
+    } catch (e) {
+      console.log('Recognition start error', e);
+    }
+  }
+
+  async function setupAudioVisualizer() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(stream);
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 512;
+      const bufferLength = analyser.frequencyBinCount;
+      dataArray = new Uint8Array(bufferLength);
+      source.connect(analyser);
+      animateCircle();
+    } catch (e) {
+      console.log('Mic visualizer error', e);
+    }
+  }
+
+  function animateCircle() {
+    if (!analyser || !dataArray) {
+      requestAnimationFrame(animateCircle);
+      return;
+    }
+    analyser.getByteTimeDomainData(dataArray);
+    let sum = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+      const v = dataArray[i] - 128;
+      sum += v * v;
+    }
+    const rms = Math.sqrt(sum / dataArray.length) / 128; // ~0-1
+    const scale = 1 + Math.min(rms * 2.0 + (speaking ? 0.2 : 0), 0.7);
+    micCircle.style.transform = 'scale(' + scale.toFixed(3) + ')';
+    requestAnimationFrame(animateCircle);
+  }
+
+  function init() {
+    setupTextInput();
+    setupSpeechRecognition();
+    setupAudioVisualizer();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+{% endblock %}
+
