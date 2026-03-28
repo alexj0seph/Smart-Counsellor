@@ -14046,3 +14046,17 @@ textarea.form-control {
         right: 0 !important;
     }
 }
+
+/* Custom hover effect for all navigation links in public navbar */
+.nav-link-hover {
+    border: 2px solid transparent !important;
+    border-radius: 8px !important;
+    padding: 6px 12px !important;
+    transition: all 0.3s ease !important;
+}
+
+.nav-link-hover:hover {
+    border-color: #2563eb !important;
+    background-color: transparent !important;
+    color: #2563eb !important;
+}

@@ -1,111 +1,1392 @@
 {% extends 'layout/base.html' %}
+{% load static %}
 
 {% block head %}
 <style>
-    .chart-container {
-        display: flex;
-        justify-content: space-between;
-        flex-direction: column;
-        width: 100%;
-        height: 200px;
-        margin: 20px;
-        overflow-x: scroll;
-    }
-</style>
+  .mood-data-page {
+    background: #f8fafc;
+    min-height: 100vh;
+    padding: 0;
+  }
 
+  .mood-header {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    padding: 40px 0;
+  }
+
+  .header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .page-title {
+    font-size: 32px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .search-container {
+    position: relative;
+    width: 300px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    border: none;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s ease;
+  }
+
+  .search-input::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .search-input:focus {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .mood-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  /* Overall Mood Trends Section */
+  .trends-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 24px;
+  }
+
+  .trends-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .trends-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  .trends-filters {
+    display: flex;
+    gap: 8px;
+  }
+
+  .filter-btn {
+    padding: 8px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: white;
+    color: #6b7280;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .filter-btn.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+  }
+
+  .trends-chart {
+    height: 300px;
+    margin-bottom: 24px;
+  }
+
+  .mood-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .summary-card {
+    text-align: center;
+    padding: 16px;
+    border-radius: 12px;
+    background: #f8fafc;
+  }
+
+  .summary-card.happy {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .summary-card.neutral {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .summary-card.sad {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .summary-card.anxious {
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+
+  .summary-value {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .summary-label {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  /* Average Mood Scores Section */
+  .scores-section {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 24px;
+  }
+
+  .scores-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .scores-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  .period-selector {
+    display: flex;
+    gap: 8px;
+  }
+
+  .period-btn {
+    padding: 6px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    background: white;
+    color: #6b7280;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .period-btn.active {
+    background: #3b82f6;
+    color: white;
+    border-color: #3b82f6;
+  }
+
+  .scores-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .score-card {
+    padding: 16px;
+    border-radius: 12px;
+    background: #f8fafc;
+    text-align: center;
+    transition: all 0.3s ease;
+  }
+
+  .score-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .score-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 auto 12px;
+  }
+
+  .score-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 8px;
+  }
+
+  .score-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #3b82f6;
+    margin-bottom: 4px;
+  }
+
+  .score-label {
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  /* Student Details Section */
+  .students-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 24px;
+  }
+
+  .student-card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .student-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  }
+
+  .student-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .student-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+    font-weight: 600;
+    margin-right: 16px;
+  }
+
+  .student-info {
+    flex: 1;
+  }
+
+  .student-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 4px;
+  }
+
+  .student-id {
+    font-size: 14px;
+    color: #6b7280;
+  }
+
+  .mood-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-item {
+    text-align: center;
+    padding: 12px;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .chart-container {
+    margin-bottom: 16px;
+  }
+
+  .chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 12px;
+  }
+
+  .mood-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .mood-segment {
+    height: 100%;
+    transition: all 0.3s ease;
+  }
+
+  .mood-happy { background: #10b981; }
+  .mood-neutral { background: #f59e0b; }
+  .mood-sad { background: #ef4444; }
+  .mood-anxious { background: #8b5cf6; }
+  .mood-angry { background: #dc2626; }
+
+  .mood-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+  }
+
+  .activity-chart {
+    height: 120px;
+    margin-top: 16px;
+  }
+
+  .weekly-activity {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 100%;
+    gap: 4px;
+  }
+
+  .day-bar {
+    flex: 1;
+    background: #e0e7ff;
+    border-radius: 2px 2px 0 0;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+
+  .day-bar:hover {
+    background: #c7d2fe;
+  }
+
+  .day-label {
+    position: absolute;
+    bottom: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #6b7280;
+  }
+
+  .view-details-btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #3b82f6;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .view-details-btn:hover {
+    background: #2563eb;
+  }
+
+  /* Mood Score Badge */
+  .mood-score-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+
+  .mood-score-badge.high {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .mood-score-badge.medium {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .mood-score-badge.low {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  /* Individual Student Trends */
+  .student-trends-container {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .student-trends-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 20px;
+  }
+
+  .student-trends-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .student-trend-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+  }
+
+  .student-trend-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  }
+
+  .student-trend-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .student-trend-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    margin-right: 12px;
+  }
+
+  .student-trend-info {
+    flex: 1;
+  }
+
+  .student-trend-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 2px;
+  }
+
+  .student-trend-id {
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .student-trend-score {
+    font-size: 16px;
+    font-weight: 700;
+    color: #3b82f6;
+  }
+
+  .student-trend-chart {
+    height: 120px;
+    margin-bottom: 16px;
+  }
+
+  .student-trend-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .trend-stat {
+    text-align: center;
+    padding: 8px;
+    border-radius: 6px;
+    background: #f8fafc;
+  }
+
+  .trend-label {
+    display: block;
+    font-size: 10px;
+    color: #6b7280;
+    margin-bottom: 2px;
+  }
+
+  .trend-value {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #1f2937;
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 {% endblock %}
 
 {% block content %}
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<section class="ftco-section bg-light">
-    <div class="container">
-        {% if admin_data %}
-        <h1 class="mb-4">Student Activity (All Students)</h1>
-        <div class="row">
-            <div class="col-md-12">
-                <div class="staff">
-                    <div class="chart-container" style="height: 400px;">
-                        <canvas id="adminLoginChart"></canvas>
-                    </div>
-                </div>
-                <script>
-                    ctx = document.getElementById('adminLoginChart').getContext('2d');
-                    labels = {{ admin_data.dates | safe }};
-                    dataValues = {{ admin_data.login_counts | safe }};
-                    loginChart = new Chart(ctx, {
-                        type: 'line',
-                        data: {
-                            labels: labels,
-                            datasets: [{
-                                label: 'Total Student Logins',
-                                data: dataValues,
-                                backgroundColor: 'rgba(54, 162, 235, 0.2)',
-                                borderColor: 'rgba(54, 162, 235, 1)',
-                                borderWidth: 2,
-                                fill: true,
-                                tension: 0.1
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            scales: {
-                                y: { beginAtZero: true }
-                            }
-                        }
-                    });
-                </script>
-            </div>
-        </div>
-        {% else %}
-        <h1 class="mb-4">Student Login Data</h1>
-        <div class="row">
-            {% for student, data in student_data.items %}
-            <div class="col-md-6">
-                <div class="staff">
-                    <h2 class="mb-0 ml-3"><a href="{% url 'user' student %}">{{ data.name }}</a></h2>
-                    <p class="ml-3">@{{ student }}</p>
-                    <div class="chart-container">
-                        <canvas id="loginChart_{{ forloop.counter }}"></canvas>
-                    </div>
-                </div>
-
-                <script>
-                    ctx = document.getElementById('loginChart_{{ forloop.counter }}').getContext('2d');
-                    labels = {{ data.dates | safe }};
-                    dataValues = {{ data.login_counts | safe }};
-                    loginChart = new Chart(ctx, {
-                        type: 'bar',
-                        data: {
-                            labels: labels,
-                            datasets: [{
-                                label: 'Number of Logins',
-                                data: dataValues,
-                                backgroundColor: 'rgba(75, 192, 192, 0.2)',
-                                borderColor: 'rgba(75, 192, 192, 1)',
-                                borderWidth: 1
-                            }]
-                        },
-                        options: {
-                            responsive: true,
-                            scales: {
-                                x: {
-                                    title: { display: true, text: 'Date' },
-                                    ticks: { autoSkip: true, maxTicksLimit: 20 }
-                                },
-                                y: {
-                                    beginAtZero: true,
-                                    title: { display: true, text: 'Login Count' }
-                                }
-                            }
-                        }
-                    });
-                </script>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
+<div class="mood-data-page">
+  <!-- Header Section -->
+  <div class="mood-header">
+    <div class="header-content">
+      <h1 class="page-title">Mood Data</h1>
+      <div class="search-container">
+        <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" class="search-input" placeholder="Search students...">
+      </div>
     </div>
-</section>
+  </div>
+
+  <!-- Mood Data Content -->
+  <div class="mood-content">
+    {% if admin_data %}
+    <!-- Admin view - Overall statistics -->
+    
+    <!-- Overall Mood Trends Section -->
+    <div class="trends-section">
+      <div class="trends-header">
+        <h2 class="trends-title">Overall Mood Trends</h2>
+        <div class="trends-filters">
+          <button class="filter-btn active">Last 7 Days</button>
+          <button class="filter-btn">Last 30 Days</button>
+          <button class="filter-btn">Last 3 Months</button>
+        </div>
+      </div>
+      
+      <div class="trends-chart">
+        <canvas id="trendsChart"></canvas>
+      </div>
+      
+      <div class="mood-summary">
+        <div class="summary-card happy">
+          <div class="summary-value">42%</div>
+          <div class="summary-label">Happy</div>
+        </div>
+        <div class="summary-card neutral">
+          <div class="summary-value">28%</div>
+          <div class="summary-label">Neutral</div>
+        </div>
+        <div class="summary-card sad">
+          <div class="summary-value">18%</div>
+          <div class="summary-label">Sad</div>
+        </div>
+        <div class="summary-card anxious">
+          <div class="summary-value">12%</div>
+          <div class="summary-label">Anxious</div>
+        </div>
+      </div>
+
+      <!-- Individual Student Trends -->
+      <div class="student-trends-container">
+        <h3 class="student-trends-title">Individual Student Mood Trends</h3>
+        <div class="student-trends-grid">
+          {% for student, data in student_data.items %}
+          <!-- Student {{ forloop.counter }} -->
+          <div class="student-trend-card">
+            <div class="student-trend-header">
+              <div class="student-trend-avatar">{{ data.name|first|upper }}{{ data.name|slice:"1:2"|upper }}</div>
+              <div class="student-trend-info">
+                <div class="student-trend-name">{{ data.name }}</div>
+                <div class="student-trend-id">@{{ student }}</div>
+              </div>
+              <div class="student-trend-score">{{ data.mood_score|default:7.5 }}</div>
+            </div>
+            <div class="student-trend-chart">
+              <canvas id="adminStudentChart_{{ forloop.counter }}"></canvas>
+            </div>
+            <div class="student-trend-stats">
+              <div class="trend-stat">
+                <span class="trend-label">Positive</span>
+                <span class="trend-value">{{ data.positive_percentage|default:75 }}%</span>
+              </div>
+              <div class="trend-stat">
+                <span class="trend-label">Entries</span>
+                <span class="trend-value">{{ data.total_entries|default:10 }}</span>
+              </div>
+              <div class="trend-stat">
+                <span class="trend-label">This Week</span>
+                <span class="trend-value">{{ data.weekly_entries|default:3 }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Average Mood Scores Section -->
+    <div class="scores-section">
+      <div class="scores-header">
+        <h2 class="scores-title">Average Mood Scores</h2>
+        <div class="period-selector">
+          <button class="period-btn active">This Week</button>
+          <button class="period-btn">This Month</button>
+          <button class="period-btn">This Year</button>
+        </div>
+      </div>
+      
+      <div class="scores-grid">
+        <div class="score-card">
+          <div class="score-avatar">JD</div>
+          <div class="score-name">John Doe</div>
+          <div class="score-value">8.2</div>
+          <div class="score-label">Average Score</div>
+        </div>
+        <div class="score-card">
+          <div class="score-avatar">SS</div>
+          <div class="score-name">Sarah Smith</div>
+          <div class="score-value">7.8</div>
+          <div class="score-label">Average Score</div>
+        </div>
+        <div class="score-card">
+          <div class="score-avatar">AJ</div>
+          <div class="score-name">Alex Johnson</div>
+          <div class="score-value">6.5</div>
+          <div class="score-label">Average Score</div>
+        </div>
+        <div class="score-card">
+          <div class="score-avatar">EW</div>
+          <div class="score-name">Emma Wilson</div>
+          <div class="score-value">7.1</div>
+          <div class="score-label">Average Score</div>
+        </div>
+        <div class="score-card">
+          <div class="score-avatar">MB</div>
+          <div class="score-name">Michael Brown</div>
+          <div class="score-value">8.9</div>
+          <div class="score-label">Average Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed Student Cards -->
+    <div class="students-grid">
+      {% for student, data in student_data.items %}
+      <div class="student-card">
+        <div class="student-header">
+          <div class="student-avatar">
+            {{ data.name|first|upper }}
+          </div>
+          <div class="student-info">
+            <div class="student-name">{{ data.name }}</div>
+            <div class="student-id">@{{ student }}</div>
+          </div>
+        </div>
+
+        <!-- Mood Statistics -->
+        <div class="mood-stats">
+          <div class="stat-item">
+            <div class="stat-value">85%</div>
+            <div class="stat-label">Positive</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">12</div>
+            <div class="stat-label">Entries</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">3</div>
+            <div class="stat-label">This Week</div>
+          </div>
+        </div>
+
+        <!-- Mood Distribution -->
+        <div class="chart-container">
+          <div class="chart-title">Mood Distribution</div>
+          <div class="mood-bar">
+            <div class="mood-segment mood-happy" style="width: 45%"></div>
+            <div class="mood-segment mood-neutral" style="width: 25%"></div>
+            <div class="mood-segment mood-sad" style="width: 15%"></div>
+            <div class="mood-segment mood-anxious" style="width: 10%"></div>
+            <div class="mood-segment mood-angry" style="width: 5%"></div>
+          </div>
+          <div class="mood-legend">
+            <div class="legend-item">
+              <div class="legend-color mood-happy"></div>
+              <span>Happy</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-neutral"></div>
+              <span>Neutral</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-sad"></div>
+              <span>Sad</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-anxious"></div>
+              <span>Anxious</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-angry"></div>
+              <span>Angry</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Activity -->
+        <div class="chart-container">
+          <div class="chart-title">Weekly Activity</div>
+          <div class="activity-chart">
+            <div class="weekly-activity">
+              <div class="day-bar" style="height: 60%">
+                <span class="day-label">Mon</span>
+              </div>
+              <div class="day-bar" style="height: 80%">
+                <span class="day-label">Tue</span>
+              </div>
+              <div class="day-bar" style="height: 40%">
+                <span class="day-label">Wed</span>
+              </div>
+              <div class="day-bar" style="height: 90%">
+                <span class="day-label">Thu</span>
+              </div>
+              <div class="day-bar" style="height: 70%">
+                <span class="day-label">Fri</span>
+              </div>
+              <div class="day-bar" style="height: 30%">
+                <span class="day-label">Sat</span>
+              </div>
+              <div class="day-bar" style="height: 20%">
+                <span class="day-label">Sun</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mood Score Badge -->
+        <div class="mood-score-badge high">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+          Mood Score: 8.2
+        </div>
+
+        <!-- Login Chart (Hidden but functional) -->
+        <div style="display: none;">
+          <canvas id="loginChart_{{ forloop.counter }}"></canvas>
+        </div>
+
+        <script>
+          ctx = document.getElementById('loginChart_{{ forloop.counter }}').getContext('2d');
+          labels = {{ data.dates | safe }};
+          dataValues = {{ data.login_counts | safe }};
+          loginChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Number of Logins',
+                data: dataValues,
+                backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                borderColor: 'rgba(59, 130, 246, 1)',
+                borderWidth: 1,
+                borderRadius: 4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: false
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  display: false
+                },
+                x: {
+                  display: false
+                }
+              }
+            }
+          });
+        </script>
+
+        <button class="view-details-btn" onclick="window.location.href='{% url 'user' student %}'">
+          View Details
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Overall Chart -->
+    <div class="student-card" style="margin-top: 24px;">
+      <div class="student-header">
+        <div class="student-avatar">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div class="student-info">
+          <div class="student-name">All Students Activity</div>
+          <div class="student-id">Overall mood statistics</div>
+        </div>
+      </div>
+
+      <div class="chart-container" style="height: 300px;">
+        <canvas id="adminLoginChart"></canvas>
+      </div>
+    </div>
+
+    <script>
+      // Overall Trends Chart
+      const trendsCtx = document.getElementById('trendsChart').getContext('2d');
+      new Chart(trendsCtx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Happy',
+            data: [65, 70, 68, 72, 75, 80, 78],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.4
+          }, {
+            label: 'Neutral',
+            data: [45, 48, 42, 50, 52, 48, 46],
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            tension: 0.4
+          }, {
+            label: 'Sad',
+            data: [25, 22, 28, 20, 18, 15, 17],
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.4
+          }, {
+            label: 'Anxious',
+            data: [15, 18, 12, 14, 10, 8, 9],
+            borderColor: '#8b5cf6',
+            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+
+      // Individual Student Charts (Dynamic)
+      {% for student, data in student_data.items %}
+      const adminStudentCtx_{{ forloop.counter }} = document.getElementById('adminStudentChart_{{ forloop.counter }}').getContext('2d');
+      new Chart(adminStudentCtx_{{ forloop.counter }}, {
+        type: 'line',
+        data: {
+          labels: {{ data.dates|default:"['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"|safe }},
+          datasets: [{
+            label: '{{ data.name }}',
+            data: {{ data.mood_trend|default:"[7.5, 8.0, 7.2, 8.5, 7.8, 8.2, 7.9]"|safe }},
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 3,
+            pointHoverRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              min: 5,
+              max: 10,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              },
+              ticks: {
+                font: {
+                  size: 10
+                }
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                font: {
+                  size: 10
+                }
+              }
+            }
+          }
+        }
+      });
+      {% endfor %}
+
+      // Admin Login Chart
+      ctx = document.getElementById('adminLoginChart').getContext('2d');
+      labels = {{ admin_data.dates | safe }};
+      dataValues = {{ admin_data.login_counts | safe }};
+      loginChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Total Student Logins',
+            data: dataValues,
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderColor: 'rgba(59, 130, 246, 1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: { 
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    </script>
+
+    {% else %}
+    <!-- Counselor view - Individual students with Overall Mood Trends -->
+    
+    <!-- Overall Mood Trends Section -->
+    <div class="trends-section">
+      <div class="trends-header">
+        <h2 class="trends-title">Overall Mood Trends</h2>
+        <div class="trends-filters">
+          <button class="filter-btn active">Last 7 Days</button>
+          <button class="filter-btn">Last 30 Days</button>
+          <button class="filter-btn">Last 3 Months</button>
+        </div>
+      </div>
+      
+      <div class="trends-chart">
+        <canvas id="counselorTrendsChart"></canvas>
+      </div>
+      
+      <div class="mood-summary">
+        <div class="summary-card happy">
+          <div class="summary-value">42%</div>
+          <div class="summary-label">Happy</div>
+        </div>
+        <div class="summary-card neutral">
+          <div class="summary-value">28%</div>
+          <div class="summary-label">Neutral</div>
+        </div>
+        <div class="summary-card sad">
+          <div class="summary-value">18%</div>
+          <div class="summary-label">Sad</div>
+        </div>
+        <div class="summary-card anxious">
+          <div class="summary-value">12%</div>
+          <div class="summary-label">Anxious</div>
+        </div>
+      </div>
+
+      <!-- Individual Student Trends -->
+      <div class="student-trends-container">
+        <h3 class="student-trends-title">Individual Student Mood Trends</h3>
+        <div class="student-trends-grid">
+          {% for student, data in student_data.items %}
+          <!-- Student {{ forloop.counter }} -->
+          <div class="student-trend-card">
+            <div class="student-trend-header">
+              <div class="student-trend-avatar">{{ data.name|first|upper }}{{ data.name|slice:"1:2"|upper }}</div>
+              <div class="student-trend-info">
+                <div class="student-trend-name">{{ data.name }}</div>
+                <div class="student-trend-id">@{{ student }}</div>
+              </div>
+              <div class="student-trend-score">{{ data.mood_score|default:7.5 }}</div>
+            </div>
+            <div class="student-trend-chart">
+              <canvas id="counselorStudentChart_{{ forloop.counter }}"></canvas>
+            </div>
+            <div class="student-trend-stats">
+              <div class="trend-stat">
+                <span class="trend-label">Positive</span>
+                <span class="trend-value">{{ data.positive_percentage|default:75 }}%</span>
+              </div>
+              <div class="trend-stat">
+                <span class="trend-label">Entries</span>
+                <span class="trend-value">{{ data.total_entries|default:10 }}</span>
+              </div>
+              <div class="trend-stat">
+                <span class="trend-label">This Week</span>
+                <span class="trend-value">{{ data.weekly_entries|default:3 }}</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Individual Student Cards -->
+    <div class="students-grid">
+      {% for student, data in student_data.items %}
+      <div class="student-card">
+        <div class="student-header">
+          <div class="student-avatar">
+            {{ data.name|first|upper }}
+          </div>
+          <div class="student-info">
+            <div class="student-name">{{ data.name }}</div>
+            <div class="student-id">@{{ student }}</div>
+          </div>
+        </div>
+
+        <!-- Mood Statistics -->
+        <div class="mood-stats">
+          <div class="stat-item">
+            <div class="stat-value">85%</div>
+            <div class="stat-label">Positive</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">12</div>
+            <div class="stat-label">Entries</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">3</div>
+            <div class="stat-label">This Week</div>
+          </div>
+        </div>
+
+        <!-- Mood Distribution -->
+        <div class="chart-container">
+          <div class="chart-title">Mood Distribution</div>
+          <div class="mood-bar">
+            <div class="mood-segment mood-happy" style="width: 45%"></div>
+            <div class="mood-segment mood-neutral" style="width: 25%"></div>
+            <div class="mood-segment mood-sad" style="width: 15%"></div>
+            <div class="mood-segment mood-anxious" style="width: 10%"></div>
+            <div class="mood-segment mood-angry" style="width: 5%"></div>
+          </div>
+          <div class="mood-legend">
+            <div class="legend-item">
+              <div class="legend-color mood-happy"></div>
+              <span>Happy</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-neutral"></div>
+              <span>Neutral</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-sad"></div>
+              <span>Sad</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-anxious"></div>
+              <span>Anxious</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-color mood-angry"></div>
+              <span>Angry</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Activity -->
+        <div class="chart-container">
+          <div class="chart-title">Weekly Activity</div>
+          <div class="activity-chart">
+            <div class="weekly-activity">
+              <div class="day-bar" style="height: 60%">
+                <span class="day-label">Mon</span>
+              </div>
+              <div class="day-bar" style="height: 80%">
+                <span class="day-label">Tue</span>
+              </div>
+              <div class="day-bar" style="height: 40%">
+                <span class="day-label">Wed</span>
+              </div>
+              <div class="day-bar" style="height: 90%">
+                <span class="day-label">Thu</span>
+              </div>
+              <div class="day-bar" style="height: 70%">
+                <span class="day-label">Fri</span>
+              </div>
+              <div class="day-bar" style="height: 30%">
+                <span class="day-label">Sat</span>
+              </div>
+              <div class="day-bar" style="height: 20%">
+                <span class="day-label">Sun</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mood Score Badge -->
+        <div class="mood-score-badge high">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+          </svg>
+          Mood Score: 8.2
+        </div>
+
+        <!-- Login Chart (Hidden but functional) -->
+        <div style="display: none;">
+          <canvas id="loginChart_{{ forloop.counter }}"></canvas>
+        </div>
+
+        <script>
+          ctx = document.getElementById('loginChart_{{ forloop.counter }}').getContext('2d');
+          labels = {{ data.dates | safe }};
+          dataValues = {{ data.login_counts | safe }};
+          loginChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Number of Logins',
+                data: dataValues,
+                backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                borderColor: 'rgba(59, 130, 246, 1)',
+                borderWidth: 1,
+                borderRadius: 4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: {
+                  display: false
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  display: false
+                },
+                x: {
+                  display: false
+                }
+              }
+            }
+          });
+        </script>
+
+        <button class="view-details-btn" onclick="window.location.href='{% url 'user' student %}'">
+          View Details
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Counselor Charts JavaScript -->
+    <script>
+      // Counselor Overall Trends Chart
+      const counselorTrendsCtx = document.getElementById('counselorTrendsChart').getContext('2d');
+      new Chart(counselorTrendsCtx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Happy',
+            data: [65, 70, 68, 72, 75, 80, 78],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.4
+          }, {
+            label: 'Neutral',
+            data: [45, 48, 42, 50, 52, 48, 46],
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            tension: 0.4
+          }, {
+            label: 'Sad',
+            data: [25, 22, 28, 20, 18, 15, 17],
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.4
+          }, {
+            label: 'Anxious',
+            data: [15, 18, 12, 14, 10, 8, 9],
+            borderColor: '#8b5cf6',
+            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+
+      // Counselor Individual Student Charts (Dynamic)
+      {% for student, data in student_data.items %}
+      const counselorStudentCtx_{{ forloop.counter }} = document.getElementById('counselorStudentChart_{{ forloop.counter }}').getContext('2d');
+      new Chart(counselorStudentCtx_{{ forloop.counter }}, {
+        type: 'line',
+        data: {
+          labels: {{ data.dates|default:"['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']"|safe }},
+          datasets: [{
+            label: '{{ data.name }}',
+            data: {{ data.mood_trend|default:"[7.5, 8.0, 7.2, 8.5, 7.8, 8.2, 7.9]"|safe }},
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 3,
+            pointHoverRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              min: 5,
+              max: 10,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              },
+              ticks: {
+                font: {
+                  size: 10
+                }
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                font: {
+                  size: 10
+                }
+              }
+            }
+          }
+        }
+      });
+      {% endfor %}
+    </script>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

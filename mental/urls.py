@@ -26,6 +26,9 @@ urlpatterns = [
     path("book-link/", views.bookLink, name="book-link"),
     path("book-finish/", views.Finish.as_view(), name="book-finish"),
     path("bookings/", views.bookings, name="bookings"),
+    path("bookings/finished/", views.bookings_finished, name="bookings-finished"),
+    path("bookings/approved/", views.bookings_approved, name="bookings-approved"),
+    path("bookings/pending/", views.bookings_pending, name="bookings-pending"),
     path("meeting/<int:bid>/", views.meeting, name="meeting"),
     path("task-add/", views.TaskAdd.as_view(), name="task-add"),
     path("task-finish/", views.taskFinish, name="task-finish"),
@@ -34,8 +37,14 @@ urlpatterns = [
     path("notifications/", views.notifications, name="notifications"),
     path("notify-clear/", views.notifyClear, name="notify-clear"),
     path("update-resource", views.updateResource, name="update-resource"),
-path("api/", views.chat_api, name="chat_api"),
-path("chatpp/", views.chat_page, name="chat_page")
+    path("api/", views.chat_api, name="chat_api"),
+    path("chatpp/", views.chat_page, name="chat_page"),
+    path("test-chat/", views.simple_chat_test, name="simple_chat_test"),
+    path("simple-chat/", views.simple_chat_page, name="simple_chat_page"),
+    path("working-chat/", views.working_chat_page, name="working_chat_page"),
+    path("minimal-chat/", views.minimal_chat_page, name="minimal_chat_page"),
+    path("ai-counsellor/", views.ai_counsellor_page, name="ai_counsellor"),
+    path("ai-counsellor/api/", views.ai_counsellor_api, name="ai_counsellor_api"),
 
 ]
 

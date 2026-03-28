@@ -130,3 +130,10 @@ AUTH_USER_MODEL = "app.User"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Local development only: AI Counsellor API key.
+# In production, override this with an environment variable instead.
+AI_COUNSELLOR_API_KEY = os.environ.get(
+    "AI_COUNSELLOR_API_KEY",
+    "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",
+)

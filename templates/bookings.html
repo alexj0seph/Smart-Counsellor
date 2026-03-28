@@ -19,6 +19,7 @@
     color:#64748b;
     cursor:pointer;
     position:relative;
+    text-decoration:none;
   }
   .sc-tab.active {
     color:#2563eb;
@@ -99,10 +100,10 @@
   <div class="container" style="max-width: 980px;">
     <h3 style="font-weight:800;color:#0f172a;margin-bottom:8px;">Your Sessions</h3>
     <div class="sc-tabs">
-      <div class="sc-tab active">All</div>
-      <div class="sc-tab">Finished</div>
-      <div class="sc-tab">Approved</div>
-      <div class="sc-tab">Pending</div>
+      <a href="{% url 'bookings' %}" class="sc-tab {% if active_tab == 'all' or not active_tab %}active{% endif %}">All</a>
+      <a href="{% url 'bookings-finished' %}" class="sc-tab {% if active_tab == 'finished' %}active{% endif %}">Finished</a>
+      <a href="{% url 'bookings-approved' %}" class="sc-tab {% if active_tab == 'approved' %}active{% endif %}">Approved</a>
+      <a href="{% url 'bookings-pending' %}" class="sc-tab {% if active_tab == 'pending' %}active{% endif %}">Pending</a>
     </div>
 
     {% for b in bookings %}

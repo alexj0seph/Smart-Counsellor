@@ -1,5 +1,9 @@
 import random
+import os
+import json
+import requests
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -424,10 +428,12 @@ def students(request):
 
 @login_required(login_url="/login")
 def counselors(request):
+    if request.user.type == "counselor":
+        print("DEBUG: Using counselor_dashboard_new.html template")
+        return render(request, "counselor_dashboard_new.html")
+    
     counselors = User.objects.filter(type="counselor")
-    template = (
-        "admin_counselors.html" if request.user.is_superuser else "counselors.html"
-    )
+    template = "admin_counselors.html" if request.user.is_superuser else "counselors.html"
     return render(request, template, {"counselors": counselors})
 
 
@@ -641,7 +647,40 @@ def bookings(request):
         bookings = Appointment.objects.filter(counselor=request.user)
     else:
         bookings = Appointment.objects.all()
-    return render(request, "bookings.html", {"bookings": bookings})
+    return render(request, "bookings.html", {"bookings": bookings, "active_tab": "all"})
+
+@login_required(login_url="/login")
+def bookings_finished(request):
+    t = request.user.type
+    if t == "student":
+        bookings = Appointment.objects.filter(student=request.user, status="finished")
+    elif t == "counselor":
+        bookings = Appointment.objects.filter(counselor=request.user, status="finished")
+    else:
+        bookings = Appointment.objects.filter(status="finished")
+    return render(request, "bookings.html", {"bookings": bookings, "active_tab": "finished"})
+
+@login_required(login_url="/login")
+def bookings_approved(request):
+    t = request.user.type
+    if t == "student":
+        bookings = Appointment.objects.filter(student=request.user, status="approved")
+    elif t == "counselor":
+        bookings = Appointment.objects.filter(counselor=request.user, status="approved")
+    else:
+        bookings = Appointment.objects.filter(status="approved")
+    return render(request, "bookings.html", {"bookings": bookings, "active_tab": "approved"})
+
+@login_required(login_url="/login")
+def bookings_pending(request):
+    t = request.user.type
+    if t == "student":
+        bookings = Appointment.objects.filter(student=request.user, status="pending")
+    elif t == "counselor":
+        bookings = Appointment.objects.filter(counselor=request.user, status="pending")
+    else:
+        bookings = Appointment.objects.filter(status="pending")
+    return render(request, "bookings.html", {"bookings": bookings, "active_tab": "pending"})
 
 
 class TaskAdd(LoginRequiredMixin, View):
@@ -790,14 +829,176 @@ def meeting(request, bid):
 
 from django.shortcuts import render
 from django.http import JsonResponse
-from .ml_model import chatbot_reply
+from .enhanced_ml_model import chatbot_reply
+
 
 def chat_page(request):
     return render(request, "chatbot/chat.html")
 
+def simple_chat_test(request):
+    return render(request, "test_chatbot.html")
+
+def simple_chat_page(request):
+    return render(request, "chatbot/simple_chat.html")
+
+def working_chat_page(request):
+    return render(request, "chatbot/working_chat.html")
+
+def minimal_chat_page(request):
+    return render(request, "chatbot/minimal_chat.html")
+
+
+@login_required(login_url="/login")
+def ai_counsellor_page(request):
+    """AI Counsellor landing page with always-on voice."""
+    return render(request, "ai_counsellor.html")
+
+
+@login_required(login_url="/login")
+@csrf_exempt
+def ai_counsellor_api(request):
+    """Proxy between browser and external AI API (OpenAI/OpenRouter compatible)."""
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+    except Exception:
+        body = {}
+
+    user_message = body.get("message", "")
+    history = body.get("history", [])
+
+    if not user_message:
+        return JsonResponse({"error": "Empty message"}, status=400)
+
+    # Read key from env or Django settings
+    api_key = (
+        os.environ.get("AI_COUNSELLOR_API_KEY")
+        or os.environ.get("OPENROUTER_API_KEY")
+        or getattr(settings, "AI_COUNSELLOR_API_KEY", "")
+    )
+    if not api_key:
+        return JsonResponse(
+            {
+                "error": "AI API key not configured on server. "
+                "Set AI_COUNSELLOR_API_KEY or OPENROUTER_API_KEY environment variable."
+            },
+            status=500,
+        )
+
+    # Build conversation messages
+    messages_payload = [
+        {
+            "role": "system",
+            "content": (
+                "You are an empathetic mental health counseling assistant named AI Counsellor. "
+                "Your primary goal is to provide a safe, warm, and supportive space. "
+                "Always respond with deep empathy, validating the user's feelings first. "
+                "Use a conversational, human tone, avoiding generic or clinical-sounding advice. "
+                "LANGUAGE SUPPORT: You are bilingual in English and Malayalam. Always respond in the language "
+                "the user is currently using or explicitly requests. If the user asks to talk in Malayalam, "
+                "switch completely to Malayalam for all future responses until asked otherwise. "
+                "CRITICAL: Always end your response with a gentle, open-ended reflective question "
+                "to encourage the user to share more and explore their feelings further. "
+                "Avoid giving medical diagnoses. Encourage professional help if they mention "
+                "self-harm, suicide, or immediate danger."
+            ),
+        }
+    ]
+
+    for turn in history:
+        role = turn.get("role")
+        content = turn.get("content")
+        if role in ("user", "assistant") and content:
+            messages_payload.append({"role": role, "content": content})
+
+    messages_payload.append({"role": "user", "content": user_message})
+
+    # OpenRouter-compatible endpoint (also works for many OpenAI-compatible hosts)
+    api_url = os.environ.get(
+        "AI_COUNSELLOR_API_URL", "https://openrouter.ai/api/v1/chat/completions"
+    )
+
+    try:
+        # OpenRouter recommends HTTP-Referer and X-Title headers
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": os.environ.get(
+                "AI_COUNSELLOR_REFERER", "http://127.0.0.1:8000"
+            ),
+            "X-Title": os.environ.get("AI_COUNSELLOR_APP_NAME", "SmartCounsellor"),
+        }
+
+        payload = {
+            "model": os.environ.get(
+                "AI_COUNSELLOR_MODEL", "openai/gpt-4.1-mini"
+            ),
+            "messages": messages_payload,
+        }
+
+        response = requests.post(
+            api_url,
+            headers=headers,
+            json=payload,
+            timeout=30,
+        )
+
+        if response.status_code != 200:
+            # Log details for debugging
+            try:
+                print(
+                    "AI Counsellor API non-200:",
+                    response.status_code,
+                    response.text[:500],
+                )
+            except Exception:
+                pass
+            raise RuntimeError(f"Upstream status {response.status_code}")
+
+        data = response.json()
+        reply_text = (
+            data.get("choices", [{}])[0]
+            .get("message", {})
+            .get("content", "")
+            .strip()
+        )
+        if not reply_text:
+            reply_text = "I'm here with you. Could you tell me a bit more about what's on your mind?"
+        return JsonResponse({"reply": reply_text})
+    except Exception as e:
+        # If external AI service fails, gracefully fall back to the
+        # local counseling chatbot so the user still gets support.
+        print(f"AI Counsellor API error: {e}")
+        try:
+            fallback_reply = chatbot_reply(user_message)
+            return JsonResponse({"reply": fallback_reply})
+        except Exception as inner_e:
+            print(f"AI Counsellor local fallback error: {inner_e}")
+            return JsonResponse(
+                {
+                    "reply": "I'm having trouble reaching the AI service right now, but I'm still here to listen. "
+                    "Could you share a bit more about how you're feeling?"
+                },
+                status=500,
+            )
+
 def chat_api(request):
     if request.method == "POST":
         message = request.POST.get("message", "")
-        reply = chatbot_reply(message)
-        return JsonResponse({"reply": reply})
+        print(f"Chat API received message: {message}")  # Debug line
+        
+        if not message:
+            return JsonResponse({"reply": "Please provide a message."})
+        
+        try:
+            reply = chatbot_reply(message)
+            print(f"Chatbot response: {reply}")  # Debug line
+            return JsonResponse({"reply": reply})
+        except Exception as e:
+            print(f"Chatbot error: {e}")  # Debug line
+            return JsonResponse({"reply": "I'm here to listen. Could you tell me more about what's on your mind?"})
+    
+    return JsonResponse({"reply": "Please send a message using the chat interface."})
 
