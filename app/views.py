@@ -892,11 +892,17 @@ def ai_counsellor_api(request):
         {
             "role": "system",
             "content": (
-                "You are an empathetic mental health counseling assistant named "
-                "AI Counsellor. Respond in a warm, human, conversational tone. "
-                "Ask gentle reflective questions, avoid giving medical diagnoses, "
-                "and always encourage users to seek professional or emergency help "
-                "if they mention self-harm, suicide, or immediate danger."
+                "You are an empathetic mental health counseling assistant named AI Counsellor. "
+                "Your primary goal is to provide a safe, warm, and supportive space. "
+                "Always respond with deep empathy, validating the user's feelings first. "
+                "Use a conversational, human tone, avoiding generic or clinical-sounding advice. "
+                "LANGUAGE SUPPORT: You are bilingual in English and Malayalam. Always respond in the language "
+                "the user is currently using or explicitly requests. If the user asks to talk in Malayalam, "
+                "switch completely to Malayalam for all future responses until asked otherwise. "
+                "CRITICAL: Always end your response with a gentle, open-ended reflective question "
+                "to encourage the user to share more and explore their feelings further. "
+                "Avoid giving medical diagnoses. Encourage professional help if they mention "
+                "self-harm, suicide, or immediate danger."
             ),
         }
     ]
@@ -962,14 +968,21 @@ def ai_counsellor_api(request):
             reply_text = "I'm here with you. Could you tell me a bit more about what's on your mind?"
         return JsonResponse({"reply": reply_text})
     except Exception as e:
+        # If external AI service fails, gracefully fall back to the
+        # local counseling chatbot so the user still gets support.
         print(f"AI Counsellor API error: {e}")
-        return JsonResponse(
-            {
-                "reply": "I'm having trouble reaching the AI service right now, but I'm still here to listen. "
-                "Could you share a bit more about how you're feeling?"
-            },
-            status=500,
-        )
+        try:
+            fallback_reply = chatbot_reply(user_message)
+            return JsonResponse({"reply": fallback_reply})
+        except Exception as inner_e:
+            print(f"AI Counsellor local fallback error: {inner_e}")
+            return JsonResponse(
+                {
+                    "reply": "I'm having trouble reaching the AI service right now, but I'm still here to listen. "
+                    "Could you share a bit more about how you're feeling?"
+                },
+                status=500,
+            )
 
 def chat_api(request):
     if request.method == "POST":

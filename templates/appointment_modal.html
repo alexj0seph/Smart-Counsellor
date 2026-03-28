@@ -1,0 +1,435 @@
+<!-- Appointment Booking Modal -->
+<div class="modal fade" id="appointmentModal" tabindex="-1" role="dialog" aria-labelledby="appointmentModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="appointmentModalLabel">Book Appointment</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="appointmentForm">
+          <div class="form-group">
+            <label for="appointmentDate">Date</label>
+            <input type="date" class="form-control" id="appointmentDate" required>
+          </div>
+
+          <div class="form-group">
+            <label for="appointmentReason">Reason</label>
+            <select class="form-control" id="appointmentReason" required>
+              <option value="">Select a reason...</option>
+              <option value="Academic">Academic</option>
+              <option value="Personal">Personal</option>
+              <option value="Career">Career</option>
+              <option value="Relationship">Relationship</option>
+              <option value="Mental Health">Mental Health</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>How are you feeling today?</label>
+            <div class="emotion-selector">
+              <button type="button" class="emotion-btn" data-emotion="happy">😊 Happy</button>
+              <button type="button" class="emotion-btn" data-emotion="sad">😢 Sad</button>
+              <button type="button" class="emotion-btn" data-emotion="anxious">😰 Anxious</button>
+              <button type="button" class="emotion-btn" data-emotion="angry">😠 Angry</button>
+              <button type="button" class="emotion-btn" data-emotion="confused">😕 Confused</button>
+              <button type="button" class="emotion-btn" data-emotion="neutral">😐 Neutral</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Booking Type</label>
+            <div class="booking-type-selector">
+              <div class="booking-type-option">
+                <input type="radio" id="onlineBooking" name="bookingType" value="online" checked>
+                <label for="onlineBooking" class="booking-type-label">
+                  <span class="booking-icon">💻</span>
+                  <span class="booking-text">Online</span>
+                </label>
+              </div>
+              <div class="booking-type-option">
+                <input type="radio" id="offlineBooking" name="bookingType" value="offline">
+                <label for="offlineBooking" class="booking-type-label">
+                  <span class="booking-icon">🏢</span>
+                  <span class="booking-text">Offline</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Available Time Slots</label>
+            <div class="time-slots" id="dynamicTimeSlots">
+              <p class="text-muted small" style="grid-column: 1 / -1;">Please select a date and booking type to see
+                available slots.</p>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" id="submitAppointment">Book Appointment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 1050;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.5);
+  }
+
+  .modal.show {
+    display: block;
+  }
+
+  .modal-dialog {
+    position: relative;
+    width: auto;
+    margin: 10px auto;
+    max-width: 600px;
+  }
+
+  .modal-content {
+    position: relative;
+    background-color: #fefefe;
+    margin: auto;
+    padding: 0;
+    border: 1px solid #888;
+    border-width: 1px;
+    border-radius: 12px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    max-width: 600px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #e9ecef;
+  }
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #6b7280;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .close:hover {
+    color: #000;
+  }
+
+  .modal-body {
+    padding: 24px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  .emotion-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .emotion-btn {
+    padding: 8px 12px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.3s ease;
+  }
+
+  .emotion-btn:hover {
+    border-color: #2563eb;
+    background: #f0f9ff;
+  }
+
+  .emotion-btn.selected {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .booking-type-selector {
+    display: flex;
+    gap: 12px;
+  }
+
+  .booking-type-option {
+    flex: 1;
+  }
+
+  .booking-type-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .booking-type-label:hover {
+    border-color: #2563eb;
+    background: #f0f9ff;
+  }
+
+  .booking-type-option input[type="radio"] {
+    display: none;
+  }
+
+  .booking-type-option input[type="radio"]:checked+.booking-type-label {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .booking-icon {
+    font-size: 20px;
+  }
+
+  .booking-text {
+    font-weight: 600;
+    color: #374151;
+  }
+
+  .time-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .time-slot {
+    position: relative;
+  }
+
+  .time-slot input[type="radio"] {
+    display: none;
+  }
+
+  .time-slot label {
+    display: block;
+    padding: 12px 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
+    color: #374151;
+  }
+
+  .time-slot label:hover {
+    border-color: #2563eb;
+    background: #f0f9ff;
+  }
+
+  .time-slot input[type="radio"]:checked+label {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 20px 24px;
+    border-top: 1px solid #e9ecef;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .btn-primary {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: #1d4ed8;
+  }
+
+  .btn-secondary {
+    background: #6b7280;
+    color: #fff;
+  }
+
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const dateInput = document.getElementById('appointmentDate');
+    const container = document.getElementById('dynamicTimeSlots');
+    const submitBtn = document.getElementById('submitAppointment');
+
+    function updateSlots() {
+      const bookingTypeInput = document.querySelector('input[name="bookingType"]:checked');
+
+      if (!dateInput.value || !bookingTypeInput) {
+        container.innerHTML = '<p class="text-muted small" style="grid-column: 1 / -1;">Select a date and booking type to see available slots.</p>';
+        return;
+      }
+
+      // Get day of week (0-6) -> ["Sunday", "Monday", ...]
+      const dateParts = dateInput.value.split('-');
+      const dateObj = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const dayName = days[dateObj.getDay()];
+
+      const bookingType = bookingTypeInput.value;
+      const avail = bookingType === 'online' ? (window.currentOnlineAvailability || {}) : (window.currentOfflineAvailability || {});
+      const slots = avail[dayName] || [];
+
+      // Hour mapping from backend (9-10) to user-friendly label
+      const hourLabels = {
+        "9-10": "9:00 AM - 10:00 AM",
+        "10-11": "10:00 AM - 11:00 AM",
+        "11-12": "11:00 AM - 12:00 PM",
+        "12-13": "12:00 PM - 1:00 PM",
+        "13-14": "1:00 PM - 2:00 PM",
+        "14-15": "2:00 PM - 3:00 PM",
+        "15-16": "3:00 PM - 4:00 PM"
+      };
+
+      if (slots.length === 0) {
+        container.innerHTML = `<p class="text-danger small" style="grid-column: 1 / -1;">No ${bookingType} slots available for ${dayName}.</p>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      slots.forEach((slot, index) => {
+        const div = document.createElement('div');
+        div.className = 'time-slot';
+        const id = `dynamic_slot_${index}`;
+        div.innerHTML = `
+            <input type="radio" id="${id}" name="timeSlot" value="${slot}" required>
+            <label for="${id}">${hourLabels[slot] || slot}</label>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // Listeners
+    dateInput.addEventListener('change', updateSlots);
+    document.querySelectorAll('input[name="bookingType"]').forEach(input => {
+      input.addEventListener('change', updateSlots);
+    });
+
+    // Export to window
+    window.updateSlots = updateSlots;
+
+    // Emotion selection
+    const emotionBtns = document.querySelectorAll('.emotion-btn');
+    let selectedEmotion = null;
+
+    emotionBtns.forEach(btn => {
+      btn.addEventListener('click', function () {
+        emotionBtns.forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedEmotion = this.dataset.emotion;
+      });
+    });
+
+    // Submission logic for Profile Page (when not used from counselors list)
+    // Check if we are on a page where list logic hasn't already taken over
+    if (window.location.pathname.startsWith('/user/')) {
+      submitBtn.addEventListener('click', function () {
+        const date = dateInput.value;
+        const reason = document.getElementById('appointmentReason').value;
+        const bookingType = document.querySelector('input[name="bookingType"]:checked').value;
+        const timeSlot = document.querySelector('input[name="timeSlot"]:checked');
+
+        if (!date || !reason || !timeSlot) {
+          alert('Please fill in all required fields');
+          return;
+        }
+
+        const counselorId = window.location.pathname.split('/').filter(p => p).pop();
+
+        const formData = new FormData();
+        formData.append('cid', counselorId);
+        formData.append('date', date);
+        formData.append('reason', reason);
+        formData.append('emotion', selectedEmotion || '');
+        formData.append('booking_type', bookingType);
+        formData.append('time', timeSlot.value);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+        fetch('/book/', {
+          method: 'POST',
+          body: formData
+        })
+          .then(response => response.ok ? response : Promise.reject(response))
+          .then(() => {
+            alert('Appointment booked successfully!');
+            window.location.href = '/bookings';
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+          });
+      });
+    }
+  });
+</script>

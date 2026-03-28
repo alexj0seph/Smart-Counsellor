@@ -91,10 +91,48 @@
     animation: statusPulse 1.4s infinite;
   }
 
+  .ai-status-dot.disabled {
+    background: #ef4444;
+    animation: none;
+    box-shadow: none;
+  }
+
+  .mic-circle.disabled {
+    background: radial-gradient(circle at 30% 30%, #94a3b8, #64748b 55%, #475569 100%);
+    box-shadow: 0 15px 40px rgba(71, 85, 105, 0.3);
+    cursor: pointer;
+  }
+
+  .mic-circle.speaking {
+    animation: circlePulse 2s infinite ease-in-out;
+  }
+
+  @keyframes circlePulse {
+    0% {
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+    }
+
+    70% {
+      box-shadow: 0 0 0 20px rgba(37, 99, 235, 0);
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    }
+  }
+
   @keyframes statusPulse {
-    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-    70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    0% {
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+    }
+
+    70% {
+      box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
+    }
+
+    100% {
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+    }
   }
 
   .ai-right {
@@ -103,7 +141,7 @@
     box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
     display: flex;
     flex-direction: column;
-    min-height: 420px;
+    height: 600px;
     overflow: hidden;
   }
 
@@ -225,10 +263,10 @@
     <div id="micCircle" class="mic-circle">
       <div class="mic-icon">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
-          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          <line x1="12" y1="19" x2="12" y2="23"/>
-          <line x1="8" y1="23" x2="16" y2="23"/>
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" y1="19" x2="12" y2="23" />
+          <line x1="8" y1="23" x2="16" y2="23" />
         </svg>
       </div>
     </div>
@@ -258,7 +296,7 @@
       <input id="aiInput" type="text" placeholder="Type here if needed and press Enter&hellip;" autocomplete="off">
       <button id="aiSendBtn" class="ai-send-btn" title="Send message">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
         </svg>
       </button>
     </div>
@@ -266,194 +304,296 @@
 </div>
 
 <script>
-(function() {
-  const messagesDiv = document.getElementById('aiMessages');
-  const micCircle = document.getElementById('micCircle');
-  const statusEl = document.getElementById('aiStatus');
-  const inputEl = document.getElementById('aiInput');
-  const sendBtn = document.getElementById('aiSendBtn');
+  (function () {
+    const messagesDiv = document.getElementById('aiMessages');
+    const micCircle = document.getElementById('micCircle');
+    const statusEl = document.getElementById('aiStatus');
+    const inputEl = document.getElementById('aiInput');
+    const sendBtn = document.getElementById('aiSendBtn');
 
-  let recognition = null;
-  let listening = false;
-  let audioContext = null;
-  let analyser = null;
-  let dataArray = null;
-  let speaking = false;
-  let history = [];
+    let recognition = null;
+    let listening = false;
+    let audioContext = null;
+    let analyser = null;
+    let dataArray = null;
+    let speaking = false;
+    let manualDisabled = false;
+    let currentLang = 'en-US';
+    let history = [];
 
-  function appendMessage(text, isUser) {
-    if (!text) return;
-    const div = document.createElement('div');
-    div.className = 'ai-bubble ' + (isUser ? 'ai-user' : 'ai-bot');
-    div.textContent = text;
-    messagesDiv.appendChild(div);
-    messagesDiv.scrollTop = messagesDiv.scrollHeight;
-  }
-
-  function speakText(text) {
-    if (!('speechSynthesis' in window) || !text) return;
-    try {
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1;
-      utterance.pitch = 1;
-      utterance.volume = 1;
-      speaking = true;
-      utterance.onend = () => { speaking = false; };
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
-      console.log('TTS error', e);
+    function appendMessage(text, isUser) {
+      if (!text) return;
+      const div = document.createElement('div');
+      div.className = 'ai-bubble ' + (isUser ? 'ai-user' : 'ai-bot');
+      div.textContent = text;
+      messagesDiv.appendChild(div);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
-  }
 
-  async function sendToAI(message) {
-    appendMessage(message, true);
-    inputEl.value = '';
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        // 1. Detect language from text (Malayalam characters check)
+        const isMalayalam = /[\u0D00-\u0D7F]/.test(text);
 
-    history.push({ role: 'user', content: message });
+        // 2. Hard abort recognition immediately
+        if (recognition) {
+          try { recognition.abort(); } catch (e) { }
+        }
 
-    try {
-      const res = await fetch('{% url "ai_counsellor_api" %}', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''
-        },
-        body: JSON.stringify({ message, history })
-      });
-      const data = await res.json();
-      const reply = data.reply || data.error || "I'm here with you. Could you tell me a bit more about how you're feeling?";
-      appendMessage(reply, false);
-      history.push({ role: 'assistant', content: reply });
-      speakText(reply);
-    } catch (e) {
-      console.error('AI Counsellor API error', e);
-      const fallback = "I'm having trouble reaching the AI service right now, but I'm still here to listen. How are you feeling?";
-      appendMessage(fallback, false);
-      speakText(fallback);
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        // 3. Select appropriate voice
+        if (isMalayalam) {
+          utterance.lang = 'ml-IN';
+          // Try to find a Malayalam voice if available
+          const voices = window.speechSynthesis.getVoices();
+          const mlVoice = voices.find(v => v.lang.startsWith('ml'));
+          if (mlVoice) utterance.voice = mlVoice;
+
+          // Switch recognition language to Malayalam
+          if (currentLang !== 'ml-IN') {
+            currentLang = 'ml-IN';
+            if (recognition) recognition.lang = 'ml-IN';
+          }
+        } else {
+          utterance.lang = 'en-US';
+          if (currentLang !== 'en-US') {
+            currentLang = 'en-US';
+            if (recognition) recognition.lang = 'en-US';
+          }
+        }
+
+        speaking = true;
+        micCircle.classList.add('speaking');
+
+        utterance.onstart = () => {
+          // Secondary safety: ensure mic is killed when audio actually starts
+          if (recognition) {
+            try { recognition.abort(); } catch (e) { }
+          }
+        };
+
+        utterance.onend = () => {
+          speaking = false;
+          micCircle.classList.remove('speaking');
+
+          // Resume recognition after a short delay to let hardware echo clear
+          if (recognition && !manualDisabled) {
+            setTimeout(() => {
+              if (!speaking && !manualDisabled && !listening) {
+                try { recognition.start(); } catch (e) { }
+              }
+            }, 600); // 600ms safety window
+          }
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.log('TTS error', e);
+        speaking = false;
+        micCircle.classList.remove('speaking');
+      }
     }
-  }
 
-  function handleUserTextSubmit() {
-    const text = (inputEl.value || '').trim();
-    if (!text) return;
-    sendToAI(text);
-  }
+    function toggleMic() {
+      // 1. If AI is speaking, STOP it immediately
+      if (speaking) {
+        window.speechSynthesis.cancel();
+        speaking = false;
+        micCircle.classList.remove('speaking');
+        // If we stop speech, we might want to stay in current listening mode or toggle it
+      }
 
-  function setupTextInput() {
-    sendBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      handleUserTextSubmit();
-    });
-    inputEl.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
+      // 2. Toggle the manual control state
+      manualDisabled = !manualDisabled;
+
+      if (manualDisabled) {
+        // Turn OFF - use abort for immediate cutoff
+        if (recognition) {
+          try { recognition.abort(); } catch (e) { }
+        }
+        micCircle.classList.add('disabled');
+        statusEl.querySelector('.ai-status-dot').classList.add('disabled');
+        statusEl.querySelector('span span:last-child').textContent = 'Microphone off. Click to resume...';
+      } else {
+        // Turn ON
+        if (recognition) {
+          try { recognition.start(); } catch (e) { }
+        }
+        micCircle.classList.remove('disabled');
+        statusEl.querySelector('.ai-status-dot').classList.remove('disabled');
+        statusEl.querySelector('span span:last-child').textContent = 'Listening via microphone…';
+      }
+    }
+
+    async function sendToAI(message) {
+      appendMessage(message, true);
+      inputEl.value = '';
+
+      history.push({ role: 'user', content: message });
+
+      try {
+        const res = await fetch('{% url "ai_counsellor_api" %}', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || ''
+          },
+          body: JSON.stringify({ message, history })
+        });
+        const data = await res.json();
+        const reply = data.reply || data.error || "I'm here with you. Could you tell me a bit more about how you're feeling?";
+        appendMessage(reply, false);
+        history.push({ role: 'assistant', content: reply });
+        speakText(reply);
+      } catch (e) {
+        console.error('AI Counsellor API error', e);
+        const fallback = "I'm having trouble reaching the AI service right now, but I'm still here to listen. How are you feeling?";
+        appendMessage(fallback, false);
+        speakText(fallback);
+      }
+    }
+
+    function handleUserTextSubmit() {
+      const text = (inputEl.value || '').trim();
+      if (!text) return;
+      sendToAI(text);
+    }
+
+    function setupInteraction() {
+      sendBtn.addEventListener('click', (e) => {
         e.preventDefault();
         handleUserTextSubmit();
-      }
-    });
-  }
-
-  function setupSpeechRecognition() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      statusEl.querySelector('span span:last-child').textContent = 'Your browser does not support speech recognition. Please type below.';
-      return;
+      });
+      inputEl.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleUserTextSubmit();
+        }
+      });
+      micCircle.addEventListener('click', (e) => {
+        toggleMic();
+      });
     }
 
-    recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.lang = 'en-US';
-
-    recognition.onstart = function() {
-      listening = true;
-      statusEl.querySelector('span span:last-child').textContent = 'Listening via microphone…';
-    };
-
-    recognition.onend = function() {
-      listening = false;
-      // Automatically restart to keep listening unless page is closed
-      try {
-        recognition.start();
-      } catch (e) {
-        console.log('Restart error:', e);
+    function setupSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        statusEl.querySelector('span span:last-child').textContent = 'Your browser does not support speech recognition. Please type below.';
+        return;
       }
-    };
 
-    recognition.onresult = function(event) {
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          const transcript = event.results[i][0].transcript.trim();
-          if (transcript) {
-            inputEl.value = transcript;
-            // Auto-send short utterances; allow editing for longer ones
-            if (transcript.split(/\s+/).length <= 8) {
-              sendToAI(transcript);
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.lang = currentLang;
+
+      recognition.onstart = function () {
+        listening = true;
+        const langText = currentLang.startsWith('ml') ? 'Listening (Malayalam)...' : 'Listening via microphone…';
+        statusEl.querySelector('span span:last-child').textContent = langText;
+      };
+
+      recognition.onend = function () {
+        listening = false;
+        // Automatically restart to keep listening unless AI is speaking OR manually disabled
+        if (!speaking && !manualDisabled) {
+          try {
+            recognition.start();
+          } catch (e) {
+            console.log('Restart error:', e);
+          }
+        }
+      };
+
+      recognition.onresult = function (event) {
+        if (speaking) return; // Fallback: ignore results if AI is speaking
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            const transcript = event.results[i][0].transcript.trim();
+            if (transcript) {
+              inputEl.value = transcript;
+              // Auto-send short utterances; allow editing for longer ones
+              if (transcript.split(/\s+/).length <= 8) {
+                sendToAI(transcript);
+              }
             }
           }
         }
+      };
+
+      recognition.onerror = function (event) {
+        console.error('Speech recognition error', event.error);
+        if (event.error === 'no-speech' || event.error === 'audio-capture' || event.error === 'aborted') {
+          // Non-fatal errors, try to recover
+          return;
+        }
+        statusEl.querySelector('span span:last-child').textContent = 'Listening issue detected. Retrying...';
+        setTimeout(() => {
+          if (!speaking && !manualDisabled && !listening) {
+            try { recognition.start(); } catch (e) { }
+          }
+        }, 1000);
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        console.log('Recognition start error', e);
       }
-    };
-
-    recognition.onerror = function(event) {
-      console.error('Speech recognition error', event.error);
-      statusEl.querySelector('span span:last-child').textContent = 'Listening issue detected. You can still type below.';
-    };
-
-    try {
-      recognition.start();
-    } catch (e) {
-      console.log('Recognition start error', e);
     }
-  }
 
-  async function setupAudioVisualizer() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return;
+    async function setupAudioVisualizer() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        const bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+        source.connect(analyser);
+        animateCircle();
+      } catch (e) {
+        console.log('Mic visualizer error', e);
+      }
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      const source = audioContext.createMediaStreamSource(stream);
-      analyser = audioContext.createAnalyser();
-      analyser.fftSize = 512;
-      const bufferLength = analyser.frequencyBinCount;
-      dataArray = new Uint8Array(bufferLength);
-      source.connect(analyser);
-      animateCircle();
-    } catch (e) {
-      console.log('Mic visualizer error', e);
-    }
-  }
 
-  function animateCircle() {
-    if (!analyser || !dataArray) {
+    function animateCircle() {
+      if (!analyser || !dataArray) {
+        requestAnimationFrame(animateCircle);
+        return;
+      }
+      analyser.getByteTimeDomainData(dataArray);
+      let sum = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = dataArray[i] - 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / dataArray.length) / 128; // ~0-1
+      const scale = 1 + Math.min(rms * 2.0 + (speaking ? 0.2 : 0), 0.7);
+      micCircle.style.transform = 'scale(' + scale.toFixed(3) + ')';
       requestAnimationFrame(animateCircle);
-      return;
     }
-    analyser.getByteTimeDomainData(dataArray);
-    let sum = 0;
-    for (let i = 0; i < dataArray.length; i++) {
-      const v = dataArray[i] - 128;
-      sum += v * v;
+
+    function init() {
+      setupInteraction();
+      setupSpeechRecognition();
+      setupAudioVisualizer();
     }
-    const rms = Math.sqrt(sum / dataArray.length) / 128; // ~0-1
-    const scale = 1 + Math.min(rms * 2.0 + (speaking ? 0.2 : 0), 0.7);
-    micCircle.style.transform = 'scale(' + scale.toFixed(3) + ')';
-    requestAnimationFrame(animateCircle);
-  }
 
-  function init() {
-    setupTextInput();
-    setupSpeechRecognition();
-    setupAudioVisualizer();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
 </script>
 {% endblock %}
-

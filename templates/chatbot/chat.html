@@ -1,229 +1,318 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>CounselChat Bot</title>
+{% extends 'layout/base.html' %}
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #dbeafe, #f0f9ff);
-            height: 100vh;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+{% block head %}
+<style>
+  body {
+    background: linear-gradient(135deg, #dbeafe, #f0f9ff);
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px 0;
+  }
 
-        .chat-box {
-            width: 420px;
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
+  .chat-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
 
-        .chat-header {
-            background: #2563eb;
-            color: white;
-            padding: 12px;
-            text-align: center;
-            font-weight: bold;
-        }
+  .chat-box {
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: calc(100vh - 200px);
+    min-height: 600px;
+  }
 
-        #messages {
-            flex: 1;
-            padding: 12px;
-            overflow-y: auto;
-            background: #f9fafb;
-        }
+  .chat-header {
+    background: #2563eb;
+    color: white;
+    padding: 20px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+  }
 
-        .user, .bot {
-            max-width: 80%;
-            margin: 8px 0;
-            padding: 10px 14px;
-            border-radius: 18px;
-            font-size: 14px;
-            line-height: 1.4;
-        }
+  .chat-subtitle {
+    color: rgba(255,255,255,0.9);
+    font-size: 14px;
+    font-weight: normal;
+    margin-top: 5px;
+  }
 
-        .user {
-            background: #2563eb;
-            color: white;
-            margin-left: auto;
-        }
+  #messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background: #f9fafb;
+    max-height: calc(100vh - 320px);
+  }
+  
+  #messages::after {
+    content: "";
+    clear: both;
+    display: table;
+  }
 
-        .bot {
-            background: #e5e7eb;
-            color: #111827;
-            margin-right: auto;
-        }
+  .message {
+    padding: 12px 16px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 1.4;
+    animation: fadeIn 0.3s ease-in;
+    word-wrap: break-word;
+    display: inline-block;
+  }
 
-        .input-area {
-            display: flex;
-            padding: 10px;
-            border-top: 1px solid #ddd;
-            gap: 6px;
-        }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
-        .input-area input {
-            flex: 1;
-            padding: 10px;
-            border-radius: 20px;
-            border: 1px solid #ccc;
-            outline: none;
-        }
+  .user {
+    background: #3185FC;
+    color: white;
+    border-radius: 18px 18px 4px 18px;
+    float: right;
+    clear: both;
+    margin: 8px 0 8px 50px;
+  }
 
-        .input-area button {
-            padding: 10px 14px;
-            border: none;
-            border-radius: 20px;
-            cursor: pointer;
-            font-size: 14px;
-            color: white;
-        }
+  .bot {
+    background: #f0f0f0;
+    color: #333;
+    border-radius: 18px 18px 18px 4px;
+    float: left;
+    clear: both;
+    margin: 8px 50px 8px 0;
+  }
 
-        #sendBtn {
-            background: #2563eb;
-        }
+  .message-time {
+    font-size: 11px;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
 
-        #voiceBtn {
-            background: #10b981;
-            border-radius: 50%;
-            width: 44px;
-            height: 44px;
-            font-size: 18px;
-        }
+  .input-area {
+    display: flex;
+    padding: 20px;
+    border-top: 1px solid #e5e7eb;
+    gap: 12px;
+    background: white;
+  }
 
-        #voiceBtn.listening {
-            background: #ef4444;
-        }
-    </style>
-</head>
+  .input-wrapper {
+    flex: 1;
+    position: relative;
+  }
 
-<body>
+  .input-area input {
+    width: 100%;
+    padding: 14px 20px;
+    border-radius: 25px;
+    border: 2px solid #e5e7eb;
+    outline: none;
+    font-size: 15px;
+    transition: border-color 0.3s ease;
+  }
 
-<div class="chat-box">
-    <div class="chat-header">CounselChat Bot</div>
+  .input-area input:focus {
+    border-color: #2563eb;
+  }
 
-    <div id="messages"></div>
+  .input-area input::placeholder {
+    color: #9ca3af;
+  }
+
+  .input-area button {
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    color: white;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #sendBtn {
+    background: #2563eb;
+    width: 50px;
+    height: 50px;
+  }
+
+  #sendBtn:hover {
+    background: #1d4ed8;
+    transform: scale(1.05);
+  }
+
+  .typing-indicator {
+    display: none;
+    margin: 12px 0;
+  }
+
+  .typing-indicator.show {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .typing-dot {
+    width: 8px;
+    height: 8px;
+    background: #6b7280;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+  <div class="chat-box">
+    <div class="chat-header">
+      CounselChat Bot
+      <div class="chat-subtitle">Your 24/7 mental wellness companion</div>
+    </div>
+
+    <div id="messages">
+      <div class="bot">
+        Hello! I'm CounselChat Bot. How can I help you today?
+        <div class="message-time" id="welcomeTime"></div>
+      </div>
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
 
     <div class="input-area">
-        <input id="input" placeholder="Type or speak..." autocomplete="off">
-        <button id="sendBtn">Send</button>
-        <button id="voiceBtn">🎤</button>
+      <div class="input-wrapper">
+        <input id="input" placeholder="Type your message..." autocomplete="off">
+      </div>
+      <button id="sendBtn" title="Send message">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
     </div>
+  </div>
 </div>
 
 <script>
-    const CHAT_API_URL = "{% url 'chat_api' %}";
+document.getElementById('welcomeTime').textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
 
-    const input = document.getElementById("input");
-    const messages = document.getElementById("messages");
-    const sendBtn = document.getElementById("sendBtn");
-    const voiceBtn = document.getElementById("voiceBtn");
+var input = document.getElementById('input');
+var sendBtn = document.getElementById('sendBtn');
+var messages = document.getElementById('messages');
+var typingIndicator = document.getElementById('typingIndicator');
 
-    /* ---------- SEND MESSAGE ---------- */
-    sendBtn.onclick = send;
+console.log('Elements loaded:', { input: !!input, sendBtn: !!sendBtn, messages: !!messages });
 
-    function send() {
-        const msg = input.value.trim();
-        if (!msg) return;
+function getTime() {
+  return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+}
 
-        messages.innerHTML += `<div class="user">${msg}</div>`;
-        messages.scrollTop = messages.scrollHeight;
+function addMessage(content, isUser) {
+  var div = document.createElement('div');
+  div.className = isUser ? 'user' : 'bot';
+  div.style.display = 'inline-block';
+  div.style.maxWidth = '85%';
+  div.style.wordWrap = 'break-word';
+  div.style.padding = '12px 16px';
+  div.innerHTML = content + '<div class="message-time">' + getTime() + '</div>';
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
 
-        fetch(CHAT_API_URL, {
-            method: "POST",
-            headers: {
-                "X-CSRFToken": getCookie("csrftoken"),
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: `message=${encodeURIComponent(msg)}`
-        })
-        .then(res => res.json())
-        .then(data => {
-            messages.innerHTML += `<div class="bot">${data.reply}</div>`;
-            messages.scrollTop = messages.scrollHeight;
-
-            speakText(data.reply); // 🔊 read bot reply
-        });
-
-        input.value = "";
+function getCookie(name) {
+  var cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    var cookies = document.cookie.split(';');
+    for (var i = 0; i < cookies.length; i++) {
+      var cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
     }
+  }
+  console.log('CSRF Token:', cookieValue ? 'found' : 'NOT FOUND');
+  return cookieValue;
+}
 
-    input.addEventListener("keydown", e => {
-        if (e.key === "Enter") send();
-    });
-
-    function getCookie(name) {
-        let value = null;
-        document.cookie.split(";").forEach(c => {
-            c = c.trim();
-            if (c.startsWith(name + "=")) {
-                value = c.substring(name.length + 1);
-            }
-        });
-        return value;
-    }
-
-    /* ---------- VOICE INPUT ---------- */
-
-    let recognition;
-    let listening = false;
-
-    if (window.webkitSpeechRecognition) {
-        recognition = new webkitSpeechRecognition();
-        recognition.lang = "en-IN";
-        recognition.continuous = false;
-        recognition.interimResults = false;
-
-        recognition.onstart = () => {
-            listening = true;
-            voiceBtn.classList.add("listening");
-            voiceBtn.textContent = "🎙️";
-        };
-
-        recognition.onend = () => {
-            listening = false;
-            voiceBtn.classList.remove("listening");
-            voiceBtn.textContent = "🎤";
-        };
-
-        recognition.onresult = e => {
-            input.value = e.results[0][0].transcript;
-        };
-
-        voiceBtn.onclick = () => {
-            if (!listening) recognition.start();
-            else recognition.stop();
-        };
+function sendMessage() {
+  var msg = input.value.trim();
+  console.log('Send clicked, message:', msg);
+  
+  if (!msg) {
+    console.log('Empty message, returning');
+    return;
+  }
+  
+  addMessage(msg, true);
+  input.value = '';
+  
+  typingIndicator.classList.add('show');
+  messages.scrollTop = messages.scrollHeight;
+  
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/', true);
+  xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xhr.setRequestHeader('X-CSRFToken', getCookie('csrftoken') || '');
+  
+  xhr.onload = function() {
+    typingIndicator.classList.remove('show');
+    console.log('Response status:', xhr.status);
+    if (xhr.status === 200) {
+      try {
+        var data = JSON.parse(xhr.responseText);
+        console.log('Bot reply:', data.reply);
+        addMessage(data.reply || "I'm here to listen.", false);
+      } catch (e) {
+        console.log('Using fallback response');
+        addMessage("I'm here - tell me more about how you're feeling.", false);
+      }
     } else {
-        voiceBtn.disabled = true;
-        alert("Voice input not supported in this browser");
+      console.log('API error, using fallback');
+      addMessage("I'm here - tell me more about how you're feeling.", false);
     }
+  };
+  
+  xhr.onerror = function() {
+    console.log('Network error, using fallback');
+    typingIndicator.classList.remove('show');
+    addMessage("I'm here - tell me more about how you're feeling.", false);
+  };
+  
+  xhr.send('message=' + encodeURIComponent(msg));
+}
 
-    /* ---------- VOICE OUTPUT (TEXT → SPEECH) ---------- */
+sendBtn.onclick = function(e) {
+  e.preventDefault();
+  sendMessage();
+};
 
-    function speakText(text) {
-        if (!window.speechSynthesis) return;
+input.onkeypress = function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendMessage();
+  }
+};
 
-        speechSynthesis.cancel();
-
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = "en-IN";
-        utterance.rate = 1;
-        utterance.pitch = 1;
-        utterance.volume = 1;
-
-        const voices = speechSynthesis.getVoices();
-        const voice = voices.find(v => v.lang === "en-IN" || v.lang === "en-GB");
-        if (voice) utterance.voice = voice;
-
-        speechSynthesis.speak(utterance);
-    }
+input.focus();
 </script>
-
-</body>
-</html>
+{% endblock %}

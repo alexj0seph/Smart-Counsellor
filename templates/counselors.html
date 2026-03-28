@@ -4,42 +4,48 @@
 {% block head %}
 <style>
   .sc-counselors-page {
-    background:#f6f9ff;
-    padding:28px 0 54px;
+    background: #f6f9ff;
+    padding: 28px 0 54px;
   }
+
   .sc-counselor-card {
-    background:#fff;
-    border-radius:18px;
-    box-shadow:0 14px 30px rgba(15,23,42,.08);
-    overflow:hidden;
-    margin-bottom:18px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 14px 30px rgba(15, 23, 42, .08);
+    overflow: hidden;
+    margin-bottom: 18px;
   }
+
   .sc-counselor-img {
-    height:190px;
-    background-size:cover;
-    background-position:center;
+    height: 190px;
+    background-size: cover;
+    background-position: center;
   }
+
   .sc-counselor-body {
-    padding:16px 18px 18px;
+    padding: 16px 18px 18px;
   }
+
   .sc-counselor-name {
-    font-weight:800;
-    color:#0f172a;
-    margin-bottom:4px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
   }
+
   .sc-counselor-desc {
-    font-size:13px;
-    color:#64748b;
-    margin-bottom:12px;
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 12px;
   }
+
   .sc-btn-primary {
-    border-radius:999px;
-    padding:9px 16px;
-    font-weight:700;
-    background:#2563eb;
-    border:1px solid #2563eb;
-    color:#fff;
-    width:100%;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-weight: 700;
+    background: #2563eb;
+    border: 1px solid #2563eb;
+    color: #fff;
+    width: 100%;
   }
 </style>
 {% endblock %}
@@ -53,7 +59,7 @@
       <div class="col-md-4 mb-3">
         <div class="sc-counselor-card">
           <div class="sc-counselor-img"
-               style="background-image:url({% if c.pic %}{{ c.pic.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %});">
+            style="background-image:url({% if c.pic %}{{ c.pic.url }}{% else %}{% static 'images/default_profile.png' %}{% endif %});">
           </div>
           <div class="sc-counselor-body">
             <div class="sc-counselor-name">
@@ -62,7 +68,10 @@
             <div class="sc-counselor-desc">
               Expert counsellor ready to support students with academic, personal, and emotional challenges.
             </div>
-            <a href="{% url 'book' %}?cid={{ c.id }}" class="sc-btn-primary text-center">Book Appointment</a>
+            <a href="#" class="sc-btn-primary text-center" data-toggle="modal" data-target="#appointmentModal"
+              data-counselor="{{ c.first_name }} {{ c.last_name }}" data-counselor-id="{{ c.id }}"
+              data-offline-availability='{{ c.offline_availability|default:"{}" }}'
+              data-online-availability='{{ c.online_availability|default:"{}" }}'>Book Appointment</a>
           </div>
         </div>
       </div>
@@ -72,4 +81,106 @@
     </div>
   </div>
 </section>
+
+<!-- Include Appointment Modal -->
+{% include 'appointment_modal.html' %}
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Handle modal triggers
+    const bookButtons = document.querySelectorAll('[data-toggle="modal"]');
+
+    bookButtons.forEach(button => {
+      button.addEventListener('click', function () {
+        const counselorName = this.dataset.counselor;
+        const counselorId = this.dataset.counselorId;
+
+        // Update modal title
+        document.getElementById('appointmentModalLabel').textContent = `Book Appointment with ${counselorName}`;
+
+        // Reset form
+        document.getElementById('appointmentForm').reset();
+
+        // Clear previous emotion selection
+        document.querySelectorAll('.emotion-btn').forEach(btn => btn.classList.remove('selected'));
+
+        // Update counselor info in modal
+        window.currentCounselorId = counselorId;
+        try {
+          // Replace single quotes with double quotes for JSON parsing if needed, though they should be double quotes from model
+          window.currentOfflineAvailability = JSON.parse(this.dataset.offlineAvailability || '{}');
+          window.currentOnlineAvailability = JSON.parse(this.dataset.onlineAvailability || '{}');
+        } catch (e) {
+          console.error("Error parsing availability:", e);
+          window.currentOfflineAvailability = {};
+          window.currentOnlineAvailability = {};
+        }
+
+        if (typeof updateSlots === 'function') updateSlots();
+      });
+    });
+
+    // Emotion selection
+    const emotionBtns = document.querySelectorAll('.emotion-btn');
+    let selectedEmotion = null;
+
+    emotionBtns.forEach(btn => {
+      btn.addEventListener('click', function () {
+        emotionBtns.forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedEmotion = this.dataset.emotion;
+      });
+    });
+
+    // Form submission
+    document.getElementById('submitAppointment').addEventListener('click', function () {
+      const date = document.getElementById('appointmentDate').value;
+      const reason = document.getElementById('appointmentReason').value;
+      const bookingType = document.querySelector('input[name="bookingType"]:checked').value;
+      const timeSlot = document.querySelector('input[name="timeSlot"]:checked');
+
+      if (!date || !reason || !timeSlot) {
+        alert('Please fill in all required fields');
+        return;
+      }
+
+      // Submit to backend
+      const formData = new FormData();
+      formData.append('cid', window.currentCounselorId);
+      formData.append('date', date);
+      formData.append('reason', reason);
+      formData.append('emotion', selectedEmotion);
+      formData.append('booking_type', bookingType);
+      formData.append('time', timeSlot.value);
+      formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+      fetch('{% url "book" %}', {
+        method: 'POST',
+        body: formData
+      })
+        .then(response => response.json())
+        .then(data => {
+          if (data.success) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('appointmentModal'));
+            modal.hide();
+
+            // Show success message
+            alert('Appointment booked successfully!');
+
+            // Optionally redirect or refresh page
+            setTimeout(() => {
+              window.location.reload();
+            }, 1500);
+          } else {
+            alert('Error: ' + (data.message || 'Failed to book appointment'));
+          }
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          alert('An error occurred while booking. Please try again.');
+        });
+    });
+  });
+</script>
 {% endblock %}
